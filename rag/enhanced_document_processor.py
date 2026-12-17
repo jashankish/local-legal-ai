@@ -37,6 +37,11 @@ except ImportError:
 
 try:
     from docx import Document as DocxDocument
+
+    try:
+        from rag import docx_text
+    except ImportError:
+        import docx_text
     DOCX_AVAILABLE = True
 except ImportError:
     DOCX_AVAILABLE = False
@@ -329,13 +334,8 @@ class EnhancedDocumentProcessor:
                 if DOCX_AVAILABLE:
                     doc = DocxDocument(io.BytesIO(file_content))
                     
-                    # Extract text from paragraphs
-                    paragraphs = []
-                    for paragraph in doc.paragraphs:
-                        if paragraph.text.strip():
-                            paragraphs.append(paragraph.text)
-                    
-                    text_content = "\n\n".join(paragraphs)
+                    # Tables, list numbers and tracked insertions included
+                    text_content = docx_text.extract_text(doc)
                     
                     # Extract metadata
                     core_props = doc.core_properties
