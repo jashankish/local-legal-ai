@@ -3,7 +3,7 @@
 The vector store holds passages, `audit.db` holds the tamper-evident trail and
 `analytics.db` holds usage history. This database holds the operational records
 the application needs to look up quickly: the document registry today, and
-client matters, with feedback and throttling later.
+client matters, answer feedback and recent sign-in failures.
 
 Connections are opened per call (as elsewhere in the codebase) and the database
 runs in WAL mode so readers never block the writer. Schema changes go in
@@ -17,9 +17,11 @@ import sqlite3
 import threading
 from typing import Any, Dict, List, Optional, Sequence
 
+from backend.config import settings
+
 logger = logging.getLogger(__name__)
 
-DB_PATH = os.getenv("APP_DB_PATH", "data/app.db")
+DB_PATH = settings.app_db_path
 BUSY_TIMEOUT_MS = 5000
 
 # Applied in order; the index of the last applied statement is kept in

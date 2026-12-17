@@ -4,7 +4,7 @@ Tesseract is optional: the Docker image includes it; on other installs it is
 used when present (`brew install tesseract`, `apt-get install tesseract-ocr`).
 Everything runs locally — page images never leave the machine.
 
-Settings (environment): OCR_ENABLED (default true), OCR_LANGUAGE (eng),
+Settings (environment or .env): OCR_ENABLED (default true), OCR_LANGUAGE (eng),
 OCR_DPI (300), OCR_MAX_PAGES (100 per document).
 """
 
@@ -13,12 +13,18 @@ import os
 from functools import lru_cache
 from typing import Optional
 
+try:
+    from rag.ocr_settings import OcrSettings
+except ImportError:  # imported as a top-level module, with rag/ on the path
+    from ocr_settings import OcrSettings
+
 logger = logging.getLogger(__name__)
 
-OCR_ENABLED = os.getenv("OCR_ENABLED", "true").strip().lower() not in ("0", "false", "no")
-OCR_LANGUAGE = os.getenv("OCR_LANGUAGE", "eng")
-OCR_DPI = int(os.getenv("OCR_DPI", "300"))
-OCR_MAX_PAGES = int(os.getenv("OCR_MAX_PAGES", "100"))
+settings = OcrSettings()
+OCR_ENABLED = settings.ocr_enabled
+OCR_LANGUAGE = settings.ocr_language
+OCR_DPI = settings.ocr_dpi
+OCR_MAX_PAGES = settings.ocr_max_pages
 # A page with fewer extractable characters than this is treated as scanned.
 MIN_TEXT_CHARS = 20
 
