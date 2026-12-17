@@ -67,6 +67,14 @@ def admin_session(base, new_password):
     sys.exit("Could not sign in as admin with the default or the provided password")
 
 
+MATTERS = [
+    # reference, name, client, sample files filed under it
+    ("HV-2025-014", "Harborview managed services", "Harborview Holdings",
+     ["master_services_agreement.txt", "mutual_nda.docx"]),
+    ("MK-2025-003", "410 Market Street lease", "Fernwood Legal Group",
+     ["commercial_lease.pdf"]),
+]
+
 TEAM = [
     # username, password, role, must change at first sign-in, active
     ("associate", "associate-demo-1", "lawyer", False, True),
@@ -98,13 +106,24 @@ def main():
         sys.exit(f"Backend not reachable at {base}")
 
     admin = admin_session(base, args.admin_password)
+    matter_of = {}
+    existing = requests.get(f"{base}/matters", headers=admin, timeout=30).json()["matters"]
+    for reference, name, client, filenames in MATTERS:
+        matter = next((m for m in existing if m["reference"] == reference), None)
+        if matter is None:
+            matter = requests.post(f"{base}/matters", headers=admin, timeout=30, json={
+                "reference": reference, "name": name, "client": client}).json()["matter"]
+        matter_of.update({filename: matter["matter_id"] for filename in filenames})
+        print(f"matter {reference}: {name}")
+
     for filename, title, category in SAMPLES:
         path = os.path.join(ROOT, "samples", filename)
         with open(path, "rb") as f:
             response = requests.post(
                 f"{base}/documents/upload", headers=admin, timeout=300,
                 files={"file": (filename, f, MIME[os.path.splitext(filename)[1]])},
-                data={"title": title, "category": category},
+                data={"title": title, "category": category,
+                      **({"matter_id": matter_of[filename]} if filename in matter_of else {})},
             ).json()
         print(f"uploaded {filename}: {response.get('chunks_processed')} passages ({response.get('message')})")
 

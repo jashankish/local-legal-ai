@@ -43,6 +43,9 @@ FastAPI application. Key endpoints:
 | `GET /documents`, `/documents/list` | One record per uploaded document with chunk count and metadata |
 | `DELETE /documents/{id}` | Remove a document and all its chunks (uploader or admin) |
 | `GET /documents/stats` | Collection statistics |
+| `PATCH /documents/{id}` | File a document under a matter, or remove it (uploader or admin) |
+| `GET /matters`, `/matters/{id}` | Matter list; one matter's documents, key terms and recent questions |
+| `POST /matters`, `PATCH`/`DELETE /matters/{id}` | Open, edit, close, or delete an empty matter (admin) |
 | `POST /query` | RAG answer with sources, citations, confidence and generation mode |
 | `POST /query/stream` | Same answer as NDJSON events: `sources`, `token`…, `done` (or `error`) |
 | `POST /documents/query` | Same answer in a flattened shape (legacy clients) |
@@ -79,7 +82,7 @@ recomputes the chain and returns the first altered row. Writes are serialised by
 a lock and never raise into the request path. Disable with `ENABLE_AUDIT_LOGGING=false`.
 
 Audited actions: `auth.login` (success / failure / denied / locked), `auth.password_change`, `user.create`, `user.update`, `user.password_reset`, `document.upload`,
-`document.delete`, `query.ask` (question, query type, answer mode, documents
+`document.delete`, `document.assign`, `matter.create`, `matter.update`, `matter.delete`, `query.ask` (question, query type, answer mode, documents
 consulted), `analytics.export`, `audit.verify`, `audit.export`, `access.ip_denied`.
 
 ### Ingestion — `ingest_document()` in `backend/app.py`
@@ -174,7 +177,7 @@ document types behind the answer, skipping ones that repeat the question.
 than searches. `store.py` provides the connection and an append-only
 `MIGRATIONS` list applied by `init_db()`; `registry.py` owns the `documents`
 table — one row per uploaded document with its filename, category, type,
-uploader, size, chunk count and (from the next phase) its matter.
+uploader, size, chunk count and its matter.
 
 Document identity used to be derived by reading every chunk's metadata out of
 the vector store on each call, which happened on listing, statistics, deletion
@@ -189,6 +192,21 @@ rebuilt at any time. Documents indexed before `document_id` existed are adopted
 under their `source` name, and the row records which field locates their chunks,
 so deletion still works for them. Registry writes happen under the same
 `_index_lock` as the vector-store write.
+
+### Matters — `backend/matters.py`
+A matter is a client engagement: name, client, a unique path-safe reference
+(`M-0001` if not given), status and notes. Matters **organise; they do not
+restrict** — every signed-in user sees every matter and document.
+
+Filing a document (`PATCH /documents/{id}`, the upload form, or
+`inbox/matters/<reference>/`) sets `matter_id` on the registry row and on each
+passage through a metadata-only `collection.update()`, so nothing is
+re-embedded and `reconcile()` can recover assignments. A question with
+`matter_id` is answered from that matter's passages only; the server builds the
+vector-store filter itself. Closed matters accept no new documents, and a matter
+with documents can be closed but not deleted. A matter's workspace shows
+administrators every question asked of it and everyone else only their own,
+matching who may read the audit log.
 
 ### Vector store — `vector_store/chromadb_setup.py`
 Embedded `chromadb.PersistentClient` at `data/chroma_db`, collection
@@ -263,7 +281,7 @@ Session lifecycle:
 
 ### Frontend — `frontend/streamlit_app.py`
 Streamlit app: login, Dashboard (with a getting-started checklist while the library is empty), Upload Documents,
-Ask Documents (streamed answers), Document Library (search, delete, CSV register), My Account, and the admin-only Analytics, Audit Log, Users and Integrations pages (hidden from other roles). A pending password change shows a blocking change-password screen instead of the app.
+Ask Documents (streamed answers, optionally limited to one matter), Document Library (search, matter filter, delete, CSV register), Matters, My Account, and the admin-only Analytics, Audit Log, Users and Integrations pages (hidden from other roles). A pending password change shows a blocking change-password screen instead of the app.
 The Audit Log page offers filters (user, action, outcome, period), a one-click
 chain verification and CSV export. Talks to the backend via
 `BACKEND_URL` (default `http://localhost:8000`).

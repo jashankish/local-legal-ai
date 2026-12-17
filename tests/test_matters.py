@@ -81,6 +81,26 @@ def test_filing_retags_passages_and_scopes_questions(client, admin_headers):
             client.delete(f"/documents/{document_id}", headers=admin_headers)
 
 
+def test_workspace_rolls_up_documents_terms_and_questions(client, admin_headers):
+    matter = create_matter(client, admin_headers, name="Workspace")
+    document_id = upload(client, admin_headers, name="workspace.txt").json()["document_id"]
+    try:
+        client.patch(f"/documents/{document_id}", headers=admin_headers,
+                     json={"matter_id": matter["matter_id"]})
+        ask(client, admin_headers, "What is the termination notice period?", matter["matter_id"])
+        ask(client, admin_headers, "Which question was asked outside the matter?")
+
+        workspace = client.get(f"/matters/{matter['matter_id']}", headers=admin_headers).json()
+        assert [d["id"] for d in workspace["documents"]] == [document_id]
+        assert workspace["matter"]["document_count"] == 1
+        assert workspace["key_terms"], "terms are extracted from the matter's passages"
+        assert [q["question"] for q in workspace["recent_questions"]] == [
+            "What is the termination notice period?"]
+        assert client.get("/matters/nope", headers=admin_headers).status_code == 404
+    finally:
+        client.delete(f"/documents/{document_id}", headers=admin_headers)
+
+
 def test_upload_into_a_matter_and_closed_matters_take_nothing(client, admin_headers):
     matter = create_matter(client, admin_headers, name="Upload target")
     body = client.post("/documents/upload", headers=admin_headers,

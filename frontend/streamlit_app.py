@@ -148,11 +148,14 @@ class APIClient:
             st.error(f"Health check error: {e}")
             return None
     
-    def upload_document(self, file_content: bytes, filename: str, title: str, category: str) -> Optional[Dict]:
+    def upload_document(self, file_content: bytes, filename: str, title: str, category: str,
+                        matter_id: Optional[str] = None) -> Optional[Dict]:
         """Upload a document to the system."""
         try:
             files = {"file": (filename, file_content, "text/plain")}
             data = {"title": title, "category": category}
+            if matter_id:
+                data["matter_id"] = matter_id
             headers = {"Authorization": f"Bearer {st.session_state.access_token}"}
             
             response = requests.post(
@@ -263,6 +266,7 @@ PAGE_DASHBOARD = "🏠 Dashboard"
 PAGE_UPLOAD = "📄 Upload Documents"
 PAGE_ASK = "💬 Ask Documents"
 PAGE_LIBRARY = "📁 Document Library"
+PAGE_MATTERS = "🗂️ Matters"
 PAGE_USERS = "👥 Users"
 PAGE_INTEGRATIONS = "🔌 Integrations"
 
@@ -282,6 +286,29 @@ def pretty_label(value: Any) -> str:
     """Turn stored keys like 'real_estate' or 'nda' into display labels."""
     words = str(value or "").replace("_", " ").split()
     return " ".join(ACRONYMS.get(w.lower(), w.capitalize()) for w in words)
+
+
+def fetch_matters() -> List[Dict]:
+    """All matters, open ones first; empty if the API can't be reached."""
+    try:
+        response = requests.get(f"{BACKEND_URL}/matters", headers=auth_headers(), timeout=10)
+        return response.json().get("matters", []) if response.status_code == 200 else []
+    except (requests.RequestException, ValueError):
+        return []
+
+
+def matter_label(matter: Dict) -> str:
+    closed = " (closed)" if matter.get("status") == "closed" else ""
+    return f"{matter['reference']} · {matter['name']}{closed}"
+
+
+def select_matter(label: str, matters: List[Dict], none_label: str, key: str,
+                  open_only: bool = False) -> Optional[str]:
+    """A matter drop-down; returns the chosen matter_id, or None for `none_label`."""
+    labels = {m["matter_id"]: matter_label(m) for m in matters
+              if not open_only or m.get("status") == "open"}
+    return st.selectbox(label, [None, *labels], key=key,
+                        format_func=lambda value: labels.get(value, none_label))
 
 
 def show_getting_started(model_connected: bool, is_admin: bool):
@@ -430,6 +457,7 @@ def show_document_upload():
                 ["employment", "contract", "litigation", "corporate", "general"],
                 index=4
             )
+            matter_id = select_matter("Matter", fetch_matters(), "No matter", "upload_matter", open_only=True)
             
             # Preview file content (for text files)
             if uploaded_file.type == "text/plain":
@@ -450,7 +478,8 @@ def show_document_upload():
                         file_content=file_content,
                         filename=uploaded_file.name,
                         title=title,
-                        category=category
+                        category=category,
+                        matter_id=matter_id,
                     )
                 
                 if result and result.get('success'):
@@ -485,6 +514,7 @@ def show_document_upload():
 
         **Bulk import**
         - Drop files into `data/inbox/` (or `data/inbox/<category>/`) on the server — they are indexed automatically
+        - Use `data/inbox/matters/<reference>/` to file them under a matter
         """)
 
 def show_files_management():
@@ -525,6 +555,9 @@ def show_files_management():
                 ["general", "contract", "employment", "legal", "policy", "agreement"]
             )
         
+        upload_matter = select_matter("Matter", fetch_matters(), "No matter", "library_upload_matter",
+                                      open_only=True)
+
         if uploaded_file and st.button("📤 Upload Document", type="primary"):
             try:
                 with st.spinner("Uploading and processing document..."):
@@ -534,6 +567,8 @@ def show_files_management():
                         "title": upload_title or uploaded_file.name,
                         "category": upload_category
                     }
+                    if upload_matter:
+                        data["matter_id"] = upload_matter
                     headers = {"Authorization": f"Bearer {st.session_state.access_token}"}
                     
                     # Upload the file
@@ -576,13 +611,19 @@ def show_files_management():
         st.warning(f"Could not load stats: {e}")
     
     st.markdown("---")
-    
+
+    matters = fetch_matters()
+    references = {m["matter_id"]: m["reference"] for m in matters}
+    matter_filter = select_matter("Matter", matters, "All matters", "library_matter_filter") if matters else None
+
     # File listing section
     try:
         docs_response = api_client.list_documents()
         if docs_response and docs_response.get('documents'):
             documents = docs_response['documents']
-            
+            if matter_filter:
+                documents = [d for d in documents if d.get("matter_id") == matter_filter]
+
             # Filter documents based on search
             if search_query:
                 filtered_docs = []
@@ -643,7 +684,8 @@ def show_files_management():
                                                 <div style="font-weight: bold; font-size: 14px; margin-bottom: 4px; word-wrap: break-word;" title="{html.escape(filename)}">{html.escape(filename if len(filename) <= 34 else filename[:32] + "…")}</div>
                                                 <div style="font-size: 12px; color: #666; margin-bottom: 8px;">
                                                     {doc.get('upload_date', 'Unknown')[:10]}<br>
-                                                    ID: {doc.get('id', 'Unknown')[:8]}...
+                                                    ID: {doc.get('id', 'Unknown')[:8]}...<br>
+                                                    Matter: {html.escape(references.get(doc.get('matter_id'), '—'))}
                                                 </div>
                                             </div>
                                             """, unsafe_allow_html=True)
@@ -683,6 +725,8 @@ def show_files_management():
             else:
                 if search_query:
                     st.info(f"No files found matching '{search_query}'")
+                elif matter_filter:
+                    st.info("No documents are filed under this matter yet. Add them on the Matters page.")
                 else:
                     st.info("No documents found. Upload some documents to get started!")
         
@@ -707,6 +751,7 @@ def show_files_management():
             "Passages": d.get("chunk_count"),
             "Uploaded by": d.get("uploaded_by"),
             "Uploaded": str(d.get("upload_date", ""))[:19].replace("T", " "),
+            "Matter": references.get(d.get("matter_id"), ""),
         } for d in register]).to_csv(index=False)
         st.download_button("📥 Export document register (CSV)", register_csv,
                            f"document_register_{datetime.now().strftime('%Y%m%d')}.csv", "text/csv",
@@ -1381,17 +1426,22 @@ def show_enhanced_chat():
         max_results = st.slider("Passages to retrieve", 1, 10, 5, key="enhanced_max_results")
         include_suggestions = st.checkbox("Suggest follow-ups", value=True, key="include_suggestions")
         highlight_entities = st.checkbox("Extract key terms", value=True, key="highlight_entities")
-    
+
+    matters = fetch_matters()
+    matter_id = select_matter("Search in", matters, "All documents", "ask_matter") if matters else None
+    scope = next((matter_label(m) for m in matters if m["matter_id"] == matter_id), None)
+
     if st.button("🔍 Submit Query", key="enhanced_submit", type="primary"):
         if user_query.strip():
             # The answer appears word by word; once complete it moves into the
             # history below with its sources, key terms and follow-ups.
-            result = stream_answer(user_query, max_results)
+            result = stream_answer(user_query, max_results, matter_id)
             if result:
                 st.session_state.chat_history.append({
                     "timestamp": datetime.now(),
                     "query": user_query,
                     "result": to_display_result(result),
+                    "scope": scope,
                 })
                 st.rerun()
         else:
@@ -1404,7 +1454,8 @@ def show_enhanced_chat():
         for i, entry in enumerate(reversed(st.session_state.chat_history[-5:])):  # Show last 5
             title = entry['query'] if len(entry['query']) <= 90 else entry['query'][:90] + "…"
             with st.expander(f"Q{len(st.session_state.chat_history) - i}: {title}", expanded=(i == 0)):
-                st.caption(f"Asked at: {entry['timestamp'].strftime('%Y-%m-%d %H:%M:%S')}")
+                within = f" · searched only {entry['scope']}" if entry.get("scope") else ""
+                st.caption(f"Asked at: {entry['timestamp'].strftime('%Y-%m-%d %H:%M:%S')}{within}")
                 display_enhanced_query_result(entry['result'], include_suggestions, highlight_entities, entry_id=f"entry_{entry.get('timestamp', datetime.now()).strftime('%Y%m%d_%H%M%S_%f')}")
         
         if st.button("🗑️ Clear Chat History", key="clear_enhanced_chat"):
@@ -1437,14 +1488,15 @@ def to_display_result(result: Dict) -> Dict:
     }
 
 
-def stream_answer(question: str, num_documents: int) -> Optional[Dict]:
+def stream_answer(question: str, num_documents: int, matter_id: Optional[str] = None) -> Optional[Dict]:
     """Show the answer as it is generated; return the final result (or None on error)."""
     outcome: Dict[str, Any] = {}
 
     def fragments():
         try:
             with requests.post(f"{BACKEND_URL}/query/stream", headers=auth_headers(), stream=True,
-                               json={"question": question, "num_documents": num_documents},
+                               json={"question": question, "num_documents": num_documents,
+                                     "matter_id": matter_id},
                                timeout=(10, 600)) as response:
                 if response.status_code != 200:
                     outcome["error"] = api_error(response)
@@ -1473,6 +1525,174 @@ def stream_answer(question: str, num_documents: int) -> Optional[Dict]:
     return outcome.get("result")
 
 
+KEY_TERM_LABELS = {
+    "organizations": "🏢 Parties", "defined_terms": "📖 Defined terms",
+    "monetary_amounts": "💵 Amounts", "durations": "⏱️ Periods",
+    "percentages": "📈 Rates", "dates": "📅 Dates",
+    "governing_law": "⚖️ Governing law", "citations": "📚 Citations",
+}
+
+
+def show_key_terms(entities: Dict[str, List[str]]):
+    for entity_type, entity_list in entities.items():
+        if entity_list:
+            # "$" would otherwise start a LaTeX span in Streamlit markdown.
+            tags = "  ".join(f"`{entity}`" for entity in entity_list[:10])
+            st.markdown(f"**{KEY_TERM_LABELS.get(entity_type, pretty_label(entity_type))}:** {tags}")
+
+
+def show_matters():
+    """Client matters: the list, one matter's workspace, and (for admins) maintenance."""
+    st.title("🗂️ Matters")
+    st.markdown("*Group documents by client engagement, ask questions within one, and see what's in it. "
+                "Matters organise the library — they don't restrict who can read it.*")
+    is_admin = st.session_state.get("user_info", {}).get("role") == "admin"
+    matters = fetch_matters()
+    library = (api_client.list_documents() or {}).get("documents", [])
+
+    col1, col2, col3, col4 = st.columns(4)
+    col1.metric("Open matters", sum(1 for m in matters if m["status"] == "open"))
+    col2.metric("Closed", sum(1 for m in matters if m["status"] == "closed"))
+    col3.metric("Documents filed", sum(m["document_count"] for m in matters))
+    col4.metric("Not in a matter", sum(1 for d in library if not d.get("matter_id")))
+
+    if matters:
+        st.dataframe(pd.DataFrame([{
+            "Reference": m["reference"], "Matter": m["name"], "Client": m.get("client") or "",
+            "Status": pretty_label(m["status"]), "Documents": m["document_count"],
+            "Opened": m.get("opened_date") or "",
+        } for m in matters]), width="stretch", hide_index=True)
+    else:
+        st.info("No matters yet." + (" Open the first one below." if is_admin
+                                     else " An administrator can open one."))
+
+    if is_admin:
+        with st.expander("➕ Open a new matter", expanded=not matters):
+            with st.form("create_matter_form", clear_on_submit=True):
+                name = st.text_input("Matter name", placeholder="e.g. Acme acquisition of Widgetco")
+                client = st.text_input("Client (optional)")
+                reference = st.text_input("Reference (optional)",
+                                          help="Numbered M-0001, M-0002, … if left blank.")
+                notes = st.text_area("Notes (optional)")
+                if st.form_submit_button("Open matter", type="primary"):
+                    created = requests.post(f"{BACKEND_URL}/matters", headers=auth_headers(), timeout=15, json={
+                        "name": name, "client": client or None, "reference": reference or None,
+                        "notes": notes or None})
+                    if created.status_code == 201:
+                        st.rerun()
+                    else:
+                        st.error(api_error(created))
+
+    if matters:
+        st.markdown("---")
+        show_matter_workspace(matters, library, is_admin)
+
+
+def file_documents(document_ids: List[str], matter_id: Optional[str]):
+    """File (or with None, unfile) documents, then refresh; errors are shown per document."""
+    failures = []
+    for document_id in document_ids:
+        response = requests.patch(f"{BACKEND_URL}/documents/{document_id}", headers=auth_headers(),
+                                  json={"matter_id": matter_id}, timeout=60)
+        if response.status_code != 200:
+            failures.append(api_error(response))
+    if failures:
+        st.error("; ".join(sorted(set(failures))))
+    else:
+        st.rerun()
+
+
+def show_matter_workspace(matters: List[Dict], library: List[Dict], is_admin: bool):
+    labels = {m["matter_id"]: matter_label(m) for m in matters}
+    matter_id = st.selectbox("Open a matter", list(labels), format_func=labels.get, key="workspace_matter")
+    response = requests.get(f"{BACKEND_URL}/matters/{matter_id}", headers=auth_headers(), timeout=30)
+    if response.status_code != 200:
+        st.error(api_error(response))
+        return
+    workspace = response.json()
+    matter, documents = workspace["matter"], workspace["documents"]
+    is_open = matter["status"] == "open"
+
+    st.markdown(f"### {html.escape(matter['name'])}")
+    details = [matter["reference"], matter.get("client"), pretty_label(matter["status"]),
+               f"opened {matter['opened_date']}" if matter.get("opened_date") else None]
+    st.caption(" · ".join(part for part in details if part))
+    if matter.get("notes"):
+        st.text(matter["notes"])
+
+    st.markdown("#### 📄 Documents")
+    if documents:
+        table = pd.DataFrame([{
+            "Document": d.get("filename"), "Category": pretty_label(d.get("category")),
+            "Type": pretty_label(d.get("document_type")), "Passages": d.get("chunk_count"),
+            "Uploaded by": d.get("uploaded_by"), "Uploaded": str(d.get("upload_date", ""))[:10],
+        } for d in documents])
+        st.dataframe(table, width="stretch", hide_index=True)
+        st.download_button("📥 Export matter report (CSV)", table.to_csv(index=False),
+                           f"matter_{matter['reference']}_{datetime.now().strftime('%Y%m%d')}.csv",
+                           "text/csv", key="export_matter")
+    else:
+        st.caption("Nothing filed here yet.")
+
+    names = {d["id"]: d.get("filename", d["id"]) for d in library}
+    add_col, remove_col = st.columns(2)
+    with add_col:
+        if is_open:
+            candidates = {d["id"]: names[d["id"]] + (f" (in {labels.get(d['matter_id'], 'another matter')})"
+                                                     if d.get("matter_id") else "")
+                          for d in library if d.get("matter_id") != matter_id}
+            adding = st.multiselect("File documents here", list(candidates), format_func=candidates.get,
+                                    key=f"add_{matter_id}")
+            if st.button("➕ Add to matter", key="add_to_matter", disabled=not adding):
+                file_documents(adding, matter_id)
+        else:
+            st.caption("This matter is closed, so nothing new can be filed in it.")
+    with remove_col:
+        if documents:
+            removing = st.multiselect("Remove from this matter", [d["id"] for d in documents],
+                                      format_func=lambda i: names.get(i, i), key=f"remove_{matter_id}",
+                                      help="The documents stay in the library.")
+            if st.button("➖ Remove", key="remove_from_matter", disabled=not removing):
+                file_documents(removing, None)
+
+    if workspace["key_terms"]:
+        st.markdown("#### 🏛️ Key terms across these documents")
+        show_key_terms(workspace["key_terms"])
+
+    st.markdown("#### 💬 " + ("Recent questions" if is_admin else "Your recent questions"))
+    if workspace["recent_questions"]:
+        st.dataframe(pd.DataFrame([{
+            "Asked": str(q["timestamp"])[:16].replace("T", " "), "By": q["username"],
+            "Question": q["question"],
+        } for q in workspace["recent_questions"]]), width="stretch", hide_index=True)
+    else:
+        st.caption("Choose this matter under “Search in” on the Ask Documents page to ask about it.")
+
+    if is_admin:
+        with st.expander("✏️ Edit matter"):
+            with st.form(f"edit_matter_{matter_id}"):
+                name = st.text_input("Matter name", value=matter["name"])
+                client = st.text_input("Client", value=matter.get("client") or "")
+                reference = st.text_input("Reference", value=matter["reference"])
+                notes = st.text_area("Notes", value=matter.get("notes") or "")
+                still_open = st.toggle("Open", value=is_open, help="Closed matters accept no new documents.")
+                if st.form_submit_button("Save changes", type="primary"):
+                    saved = requests.patch(f"{BACKEND_URL}/matters/{matter_id}", headers=auth_headers(),
+                                           timeout=15, json={"name": name, "client": client, "notes": notes,
+                                                             "reference": reference,
+                                                             "status": "open" if still_open else "closed"})
+                    if saved.status_code == 200:
+                        st.rerun()
+                    else:
+                        st.error(api_error(saved))
+            if not documents and st.button("🗑️ Delete this empty matter", key="delete_matter"):
+                deleted = requests.delete(f"{BACKEND_URL}/matters/{matter_id}", headers=auth_headers(), timeout=15)
+                if deleted.status_code == 200:
+                    st.rerun()
+                else:
+                    st.error(api_error(deleted))
+
+
 def display_enhanced_query_result(result: Dict, include_suggestions: bool = True, highlight_entities: bool = True, entry_id: str = None):
     """Display enhanced query result with Phase 4 features."""
     
@@ -1499,16 +1719,7 @@ def display_enhanced_query_result(result: Dict, include_suggestions: bool = True
     # Key terms extracted from the cited passages
     if highlight_entities and result.get("legal_entities"):
         st.markdown("### 🏛️ Key Terms in the Cited Passages")
-        labels = {
-            "organizations": "🏢 Parties", "defined_terms": "📖 Defined terms",
-            "monetary_amounts": "💵 Amounts", "durations": "⏱️ Periods",
-            "percentages": "📈 Rates", "dates": "📅 Dates",
-            "governing_law": "⚖️ Governing law", "citations": "📚 Citations",
-        }
-        for entity_type, entity_list in result["legal_entities"].items():
-            if entity_list:
-                tags = "  ".join(f"`{entity}`" for entity in entity_list[:10])
-                st.markdown(f"**{labels.get(entity_type, entity_type.replace('_', ' ').title())}:** {tags}")
+        show_key_terms(result["legal_entities"])
 
     # Follow-up suggestions
     if include_suggestions and result.get("query_suggestions"):
@@ -1865,6 +2076,7 @@ def main():
         PAGE_UPLOAD: show_document_upload,
         PAGE_ASK: show_enhanced_chat,
         PAGE_LIBRARY: show_files_management,
+        PAGE_MATTERS: show_matters,
     }
     if st.session_state.get("user_info", {}).get("role") == "admin":
         pages["📊 Analytics Dashboard"] = show_analytics_dashboard

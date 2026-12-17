@@ -592,6 +592,33 @@ async def create_matter(request: MatterCreateRequest, current_user: User = Depen
     return {"matter": matter}
 
 
+@app.get("/matters/{matter_id}")
+async def get_matter(matter_id: str, current_user: User = Depends(get_current_active_user)):
+    """One matter's workspace: its documents, the key terms in them and recent questions.
+
+    Administrators see every question asked of the matter (they can already read
+    the audit log); everyone else sees only their own.
+    """
+    matter = matters.get(matter_id)
+    if matter is None:
+        raise HTTPException(status_code=404, detail="Matter not found")
+    documents = [d for d in registry.all_documents() if d.get("matter_id") == matter_id]
+    passages = chroma_manager.collection.get(where={"matter_id": matter_id}, include=["documents"])
+    asked = audit.query(limit=500, action="query.ask",
+                        username=None if current_user.role == "admin" else current_user.username)
+    questions = [
+        {"question": e["details"].get("question", ""), "username": e["username"],
+         "timestamp": e["timestamp"], "mode": e["details"].get("mode")}
+        for e in asked["events"] if (e["details"] or {}).get("matter_id") == matter_id
+    ]
+    return {
+        "matter": matter,
+        "documents": documents,
+        "key_terms": extract_legal_entities("\n".join(passages.get("documents") or [])),
+        "recent_questions": questions[:20],
+    }
+
+
 @app.patch("/matters/{matter_id}")
 async def update_matter(matter_id: str, request: MatterUpdateRequest,
                         current_user: User = Depends(require_admin)):
