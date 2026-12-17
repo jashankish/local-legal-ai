@@ -16,7 +16,7 @@
 #
 # Stages
 #   python     pytest; web/demo data regenerated with the real chunker matches git
-#   demo-env   scripts/demo.py up → status → verify → down, fresh, on shifted ports
+#   demo-env   scripts/demo.py up → status → verify → backup → restore → verify, on shifted ports
 #              in a throwaway directory, so it never touches your own testing
 #              environment or its .demo/ data
 #   web        JS syntax, engine self-test, site build, browser end-to-end in
@@ -159,7 +159,21 @@ stage_demo_env() {
     step "demo.py status" demo-status.log "${demo[@]}" status || ok=false
   fi
   if $ok; then
-    step "demo.py verify (health, 9 pages, an answer)" demo-verify.log "${demo[@]}" verify || ok=false
+    step "demo.py verify (health, every page, an answer)" demo-verify.log "${demo[@]}" verify || ok=false
+  fi
+  if $ok; then
+    step "Backup of the running install, then verify it" backup.log \
+      "$PY" scripts/backup.py create --data "$dir/data" --out "$dir/backups" || ok=false
+  fi
+  if $ok; then
+    "${demo[@]}" down >"$LOGS/demo-down.log" 2>&1 || true
+    step "Restore that backup into the stopped install" restore.log \
+      "$PY" scripts/backup.py restore "$(ls "$dir"/backups/*.tar.gz)" --data "$dir/data" --yes \
+      --backend "http://127.0.0.1:$((8010 + offset))" || ok=false
+  fi
+  if $ok; then
+    step "Restored install starts and passes verify" restore-verify.log \
+      sh -c '"$@" up && "$@" verify' sh "${demo[@]}" || ok=false
   fi
   $ok || cp "$dir"/logs/*.log "$LOGS/" 2>/dev/null || true
   "${demo[@]}" down >"$LOGS/demo-down.log" 2>&1 || true

@@ -28,6 +28,7 @@ the real screens on fictional sample agreements, running entirely client-side
 | 📋 Obligations and key dates: who must do what, by when, for how much, clause by clause, with CSV export | ✅ |
 | 🔀 Version comparison: redline two drafts clause by clause, with changed figures called out | ✅ |
 | 👍 Answer feedback: rate any answer; administrators review the unhelpful ones | ✅ |
+| 💾 Backup, integrity check and restore of all data (`scripts/backup.py`), optional analytics retention | ✅ |
 | 💼 Client matters: file documents by engagement, ask within one matter, matter workspace with CSV report | ✅ |
 | 📊 Admin analytics: usage, query types, latency, document similarity, user activity | ✅ |
 | 🛡 Tamper-evident audit log (hash-chained) with filters and CSV export | ✅ |
@@ -303,7 +304,7 @@ bash scripts/ci.sh --quick            # what the pre-push hook runs (~1–2 min)
 | Stage | What it checks |
 |---|---|
 | Python | pytest (the API end to end against a temporary data directory, mocked LLM for the generative path), and that `web/demo/` still matches the samples and the real chunker |
-| Testing environment | a fresh `scripts/demo.py up → status → verify → down` in a throwaway directory on shifted ports, so it runs beside your own testing environment without touching it |
+| Testing environment | a fresh `scripts/demo.py up → status → verify`, a backup and restore of it, in a throwaway directory on shifted ports, so it runs beside your own testing environment without touching it |
 | Web demo | JS syntax, the engine self-test, the site build, and a browser walkthrough in Chromium, Firefox and WebKit |
 | Docker | the Compose stack built and exercised end to end, including a real local model, in a temporary worktree (skipped unless a Docker daemon is running; `--require-docker` makes that a failure) |
 

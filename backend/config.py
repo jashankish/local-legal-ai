@@ -98,6 +98,10 @@ class Settings(BaseSettings):
     allowed_ips: Optional[str] = Field(default=None, env="ALLOWED_IPS")  # Comma-separated IPs or CIDRs
     cors_origins: str = Field(default="http://localhost:8501,http://127.0.0.1:8501", env="CORS_ORIGINS")
     
+    # Usage analytics older than this many days are deleted; 0 keeps everything.
+    # The audit log and documents are never pruned.
+    analytics_retention_days: int = Field(default=0, ge=0, env="ANALYTICS_RETENTION_DAYS")
+
     # Automation & notifications (n8n, Slack)
     n8n_webhook_url: Optional[str] = Field(default=None, env="N8N_WEBHOOK_URL")
     slack_webhook_url: Optional[str] = Field(default=None, env="SLACK_WEBHOOK_URL")

@@ -365,6 +365,35 @@ generated answer when a model is up and cited excerpts when one isn't.
 directory, with every port shifted by `DEMO_PORT_OFFSET`, so it can run while
 your own demo is up.
 
+## Backup and restore — `scripts/backup.py`
+`create` snapshots everything under `data/` (users, audit log, analytics,
+registry and matters, vector store, inbox files) into one mode-600 `.tar.gz`
+with a SHA-256 manifest; SQLite databases go through the backup API. `verify`
+unpacks it somewhere temporary and checks every hash, each database, and the
+audit hash chain. `restore` does the same checks first, refuses while the API
+answers, and keeps the replaced data in `data/.before-restore-<time>/`.
+
+```bash
+python scripts/backup.py create
+python scripts/backup.py verify  backups/legal-ai-<time>.tar.gz
+./stop_system.sh && python scripts/backup.py restore backups/legal-ai-<time>.tar.gz
+```
+
+With Docker the data is in the `legal_data` volume:
+
+```bash
+docker compose exec api python scripts/backup.py create --out /tmp/backups
+docker compose cp api:/tmp/backups ./backups
+# restore: stop the stack's API and UI, then run it in a one-off container
+docker compose stop api ui
+docker compose run --rm -v "$PWD/backups:/backups:ro" api \
+  python scripts/backup.py restore /backups/legal-ai-<time>.tar.gz --yes
+docker compose up -d
+```
+
+The archive is not encrypted and leaves out `.env`: keep it as carefully as the
+data, and keep `SECRET_KEY` separately.
+
 ## Continuous integration — `scripts/ci.sh`
 CI runs locally; there is no hosted pipeline. Stages: Python (pytest and the
 `web/demo` drift check), testing environment (above), web demo (syntax,

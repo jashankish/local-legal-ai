@@ -9,6 +9,7 @@ venv
 **/*.pyc
 .pytest_cache
 data
+backups
 logs
 *.db
 model/.venv

@@ -41,5 +41,8 @@ model/models/
 dist/
 node_modules/
 
+# Backups made by scripts/backup.py (client data)
+backups/
+
 # Local CI logs (scripts/ci.sh)
 .ci/

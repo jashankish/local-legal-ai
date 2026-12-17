@@ -7,6 +7,7 @@ import json
 import uuid
 import re
 import threading
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Depends, status, File, UploadFile, Form, Request
@@ -85,6 +86,13 @@ except Exception as e:
 # HTTPBearer for JWT tokens
 security = HTTPBearer()
 
+async def _prune_analytics_daily(days: int):
+    """Apply ANALYTICS_RETENTION_DAYS at start-up and once a day after."""
+    while True:
+        await run_in_threadpool(analytics_manager.cleanup_old_data, days)
+        await asyncio.sleep(24 * 60 * 60)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan manager."""
@@ -130,9 +138,15 @@ async def lifespan(app: FastAPI):
             logger.error(f"Inbox watcher disabled: cannot use {settings.inbox_dir}: {e}")
             inbox_watcher = None
 
+    retention = None
+    if settings.analytics_retention_days:
+        retention = asyncio.create_task(_prune_analytics_daily(settings.analytics_retention_days))
+
     yield
 
     logger.info("Shutting down Local Legal AI API...")
+    if retention:
+        retention.cancel()
     if inbox_watcher:
         inbox_watcher.stop()
     notifier.flush(timeout=5)
