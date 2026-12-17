@@ -36,7 +36,8 @@ the real screens on fictional sample agreements, running entirely client-side
 | 📥 Watched-folder ingestion: drop files in `data/inbox/` and they're indexed | ✅ |
 | 🔁 n8n automation and Slack alerts (signed webhooks, 3 ready-made workflows) | ✅ |
 
-Progress and the remaining roadmap live in [`phases.md`](phases.md).
+Progress and the remaining roadmap live in [`phases.md`](phases.md); what changed,
+and what to do when updating an install, is in [`CHANGELOG.md`](CHANGELOG.md).
 
 ## 📸 Tour
 
@@ -75,6 +76,27 @@ cover are refused rather than answered from the model's general knowledge.
 Documents grouped by category with search, details and delete (uploader or admin).
 
 ![Document library](docs/screenshots/05_document_library.png)
+
+### Matters
+File documents under a client engagement, ask questions within just that matter,
+and see its documents, key terms and activity together. (Matters organise the
+library; they don't restrict who can read it.)
+
+![Matters](docs/screenshots/15_matters.png)
+
+### Obligations and key dates
+Who must do what, by when and for how much, quoted clause by clause for one
+document or a whole matter. Export the table as CSV, or add the dates to a
+calendar with a reminder two weeks ahead. It is an index for review: read the
+clause before relying on a row.
+
+![Obligations and key dates](docs/screenshots/16_obligations.png)
+
+### Compare versions
+A clause-by-clause redline of two drafts with changed figures called out.
+Renumbering alone doesn't count as a change.
+
+![Comparing two versions of a lease](docs/screenshots/17_compare_versions.png)
 
 ### Analytics (admins)
 Built from real usage — no sample numbers.

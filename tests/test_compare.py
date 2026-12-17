@@ -45,3 +45,19 @@ def test_a_revised_lease(client, admin_headers):
     finally:
         for document_id in (old, new):
             client.delete(f"/documents/{document_id}", headers=admin_headers)
+
+
+def test_the_suggested_pair_is_the_two_drafts(client, admin_headers):
+    from tests.test_api import upload
+
+    lease = ("Section 1. Premises. Landlord leases Suite 900 at Harbour Point to Tenant for offices.\n\n"
+             "Section 2. Rent. Tenant shall pay base rent of $7,000 per month.")
+    first = upload(client, admin_headers, name="harbour-lease.txt", text=lease).json()["document_id"]
+    second = upload(client, admin_headers, name="harbour-lease-v2.txt",
+                    text=lease.replace("$7,000", "$7,500")).json()["document_id"]
+    try:
+        suggestion = client.get("/compare/suggested", headers=admin_headers).json()
+        assert (suggestion["base"], suggestion["other"]) == (first, second), "earlier upload first"
+    finally:
+        for document_id in (first, second):
+            client.delete(f"/documents/{document_id}", headers=admin_headers)

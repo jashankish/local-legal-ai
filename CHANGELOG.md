@@ -1,0 +1,37 @@
+# Changelog
+
+## December 2026
+
+### Before you update
+- **Back up first.** `python scripts/backup.py create` (new in this release)
+  copies everything under `data/`.
+- **Upload again** the documents affected by the extraction fixes: Word files
+  (tables, numbered clauses and tracked insertions were lost), multi-page PDFs
+  with running headers or footers, and contracts headed `ARTICLE I` / `1.1`.
+  Uploading the same file replaces the earlier copy for documents uploaded from
+  now on; for older ones the upload message names the likely earlier copy, which
+  you then delete.
+- **Check `.env`.** `CHROMADB_COLLECTION` and `JWT_ALGORITHM` were ignored and now
+  take effect. Leave `CHROMADB_COLLECTION=legal_documents` unless you meant to
+  use another library. `SUPPORTED_FILE_TYPES` is gone (it never did anything).
+- The database upgrades itself on start-up.
+
+### Added
+- Client matters: file documents, ask within a matter, matter workspace, inbox
+  folders per matter.
+- Obligations and key dates, with CSV and calendar (`.ics`) export.
+- Version comparison: clause-by-clause redline with changed figures.
+- Answer feedback, with an admin review of unhelpful answers.
+- Backup, verify and restore (`scripts/backup.py`); optional analytics retention
+  (`ANALYTICS_RETENTION_DAYS`).
+
+### Fixed
+- Word files no longer lose tables, list numbers or tracked insertions.
+- Running headers and page numbers no longer appear inside clauses.
+- `ARTICLE` / `4.1` contracts are read clause by clause; cross-references that
+  wrap onto a new line no longer start a false clause.
+- Obligations recognise a contract's own party names, more currencies, written
+  periods ("sixty days") and more date formats.
+- Re-uploading a file no longer creates a duplicate.
+- Sign-in lockouts survive a restart, and an admin password reset lifts them.
+- OCR and database settings in `.env` are honoured.

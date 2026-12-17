@@ -55,6 +55,7 @@ FastAPI application. Key endpoints:
 | `POST /answers/{query_id}/feedback` | Rate an answer you asked for, with an optional note |
 | `GET /analytics/feedback` | Rating totals and the unhelpful answers to review (admin) |
 | `GET /documents/{id}/key-dates.ics`, `GET /matters/{id}/key-dates.ics` | Key dates as a calendar file, with 14-day reminders |
+| `GET /compare/suggested` | The two most similar documents, to open the comparison on |
 | `GET /health` | API, ChromaDB and model-server status |
 | `GET /analytics/usage` | Query volume, query-type mix, document intake (admin) |
 | `GET /analytics/performance` | Latency / retrieval-quality distributions, tuning suggestions (admin) |

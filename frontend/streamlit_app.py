@@ -1868,6 +1868,12 @@ def show_compare():
         return
     names = {d["id"]: f"{d.get('source') or d.get('filename')} ({str(d.get('upload_date', ''))[:10]})"
              for d in documents}
+    # Open on the two documents most alike rather than whichever happen to be oldest.
+    if st.session_state.get("compare_base") not in names:
+        suggestion = requests.get(f"{BACKEND_URL}/compare/suggested", headers=auth_headers(), timeout=60)
+        suggested = suggestion.json().get("base") if suggestion.status_code == 200 else None
+        if suggested in names:
+            st.session_state["compare_base"] = suggested
     col1, col2 = st.columns(2)
     base = col1.selectbox("Earlier version", list(names), format_func=names.get, key="compare_base")
 

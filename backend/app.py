@@ -775,6 +775,22 @@ def compare_documents(base: str, other: str, current_user: User = Depends(get_cu
     return {"base": documents[base], "other": documents[other], **result}
 
 
+@app.get("/compare/suggested")
+def suggested_comparison(current_user: User = Depends(get_current_active_user)):
+    """The two documents most alike, earlier upload first: likely versions of one another."""
+    centroids = _document_centroids()
+    keys = sorted(centroids)
+    if len(keys) < 2:
+        return {"base": None, "other": None}
+    matrix = np.stack([centroids[k]["vector"] for k in keys])
+    scores = matrix @ matrix.T
+    np.fill_diagonal(scores, -np.inf)
+    row, column = np.unravel_index(int(np.argmax(scores)), scores.shape)
+    uploaded = {d["id"]: str(d.get("upload_date", "")) for d in registry.all_documents()}
+    base, other = sorted((keys[row], keys[column]), key=lambda k: uploaded.get(k, ""))
+    return {"base": base, "other": other, "similarity": round(float(scores[row, column]), 3)}
+
+
 @app.get("/documents/{document_id}/similar")
 def similar_documents(document_id: str, current_user: User = Depends(get_current_active_user)):
     """The documents closest to this one, most likely first: candidates for comparison."""
