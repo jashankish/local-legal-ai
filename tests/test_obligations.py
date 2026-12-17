@@ -1,0 +1,80 @@
+"""The obligations table must report what the sample agreements actually say."""
+
+import os
+
+from tests.conftest import REPO_ROOT
+
+
+def upload_sample(client, headers, path, name):
+    with open(os.path.join(REPO_ROOT, "samples", path), "rb") as handle:
+        content = handle.read()
+    body = client.post("/documents/upload", headers=headers,
+                       files={"file": (name, content, "text/plain")}).json()
+    return body["document_id"]
+
+
+def row(rows, fragment):
+    return next(r for r in rows if fragment in r["text"])
+
+
+def test_sentences_keep_company_suffixes(client):
+    from rag.obligations import split_sentences
+
+    assert split_sentences("Meridian Data Partners Inc. Shall pay. Acme Co. must too; "
+                           "U.S. law applies.") == [
+        "Meridian Data Partners Inc. Shall pay.", "Acme Co. must too;", "U.S. law applies."]
+
+
+def test_at_will_is_not_a_duty_and_receiving_is_a_right(client):
+    from rag.obligations import extract
+
+    result = extract([{"title": None, "text": "Employment is at will. The Employee will receive "
+                                              "an option to buy 10 shares over four (4) years."}])
+    assert [(r["type"], r["party"]) for r in result["obligations"]] == [("Right", "Employee")]
+
+
+def test_the_sample_lease(client, admin_headers):
+    document_id = upload_sample(client, admin_headers, "sources/commercial_lease.txt", "obl-lease.txt")
+    try:
+        response = client.get(f"/documents/{document_id}/obligations", headers=admin_headers)
+        assert response.status_code == 200, response.text
+        body = response.json()
+        rows = body["obligations"]
+
+        rent = row(rows, "pay base rent")
+        assert (rent["party"], rent["type"], rent["category"]) == ("Tenant", "Obligation", "Payment")
+        assert rent["amounts"] == ["$18,900"] and rent["section"] == "Section 3. Base Rent"
+        assert rent["document_id"] == document_id and rent["filename"] == "obl-lease.txt"
+
+        assert row(rows, "Base rent increases")["rates"] == ["3%"]
+        exit_right = row(rows, "Tenant may terminate")
+        assert exit_right["type"] == "Right" and exit_right["section"] == "Section 8. Early Termination"
+        assert {"nine (9) months", "four (4) months"} <= set(exit_right["periods"])
+        assert row(rows, "may not assign")["type"] == "Prohibition"
+        assert row(rows, "return the deposit")["party"] == "Landlord"
+
+        assert [d["date"] for d in body["key_dates"]] == ["2025-01-15", "2025-04-01", "2030-03-31"]
+        assert body["governing_law"] == ["State of Texas"]
+        assert not any("entered into" in r["text"] for r in rows)
+    finally:
+        client.delete(f"/documents/{document_id}", headers=admin_headers)
+
+
+def test_a_matter_combines_its_documents(client, admin_headers):
+    matter = client.post("/matters", headers=admin_headers, json={"name": "Obligations"}).json()["matter"]
+    ids = [upload_sample(client, admin_headers, "master_services_agreement.txt", "obl-msa.txt"),
+           upload_sample(client, admin_headers, "employment_agreement.txt", "obl-emp.txt")]
+    try:
+        for document_id in ids:
+            client.patch(f"/documents/{document_id}", headers=admin_headers,
+                         json={"matter_id": matter["matter_id"]})
+        body = client.get(f"/matters/{matter['matter_id']}/obligations", headers=admin_headers).json()
+        assert {r["document_id"] for r in body["obligations"]} == set(ids)
+        assert row(body["obligations"], "monthly retainer")["party"] == "Client"
+        assert row(body["obligations"], "In no event")["type"] == "Prohibition"
+        assert [d["date"] for d in body["key_dates"]] == ["2025-02-03", "2025-03-01"]
+        assert client.get("/documents/nope/obligations", headers=admin_headers).status_code == 404
+        assert client.get("/matters/nope/obligations", headers=admin_headers).status_code == 404
+    finally:
+        for document_id in ids:
+            client.delete(f"/documents/{document_id}", headers=admin_headers)

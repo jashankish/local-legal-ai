@@ -1,0 +1,163 @@
+"""Obligations and key dates: who must do what, by when, for how much.
+
+Deterministic and clause by clause: a sentence qualifies because of the words in
+it, every row quotes that sentence and names its section, and nothing is
+inferred beyond the text. It works with no language model. It is an index into
+the document for a reviewing lawyer, not a substitute for reading it.
+"""
+
+import re
+from datetime import datetime
+from typing import Any, Dict, List, Optional
+
+from rag.legal_insights import DATE, DURATION, GOVERNING_LAW, MONEY, ORG_SUFFIX, PERCENT
+
+_ROLES = (
+    "Landlord|Tenant|Client|Provider|Company|Employee|Employer|Licensor|Licensee|Buyer|Purchaser|"
+    "Seller|Lender|Borrower|Contractor|Consultant|Vendor|Supplier|Customer|Guarantor|Lessor|Lessee|"
+    "Recipient|Discloser|Receiving Party|Disclosing Party"
+)
+_PARTY = re.compile(
+    rf"\b(?:{_ROLES})\b"
+    r"|\b(?i:either|each|neither|the other|the receiving|the disclosing|both) (?i:party|parties)\b"
+    r"|\b(?i:the parties)\b"
+    rf"|\b(?:[A-Z][A-Za-z&'\-]+\s){{1,5}}{ORG_SUFFIX}"
+)
+
+# The earliest of these decides what kind of statement the sentence is; on a tie
+# the one listed first wins.
+_MODALS = [
+    ("Prohibition", r"\b(?:shall|may|must|will) not\b|\bneither party\b.*?\b(?:shall|may|will)\b"
+                    r"|\bin no event (?:shall|will) (?:\w+ ){1,2}(?:party|parties)\b"),
+    ("Right", r"\b(?:shall|will) (?:receive|be entitled)\b"),  # something owed to them, not by them
+    ("Obligation", r"\b(?:shall|must|(?<!at )(?<!at-)will|agrees to|covenants to|undertakes to)\b"
+                   r"|\b(?:is|are) (?:required to|responsible for|obligated to|due)\b"),
+    ("Right", r"\bmay\b|\b(?:is|are) (?:entitled to|eligible for)\b"),
+]
+
+# First match wins, so the more specific subjects come first.
+_CATEGORIES = [
+    ("Termination", r"terminat|non-renewal|renews?\b|severance|expir"),
+    ("Liability", r"liab|indemnif|hold harmless|damages"),
+    ("Confidentiality", r"confidential|disclos"),
+    ("Restriction", r"solicit|compete|assign|sublet|use the premises"),
+    ("Payment", r"\bpa(?:y|id|yment|yable)|\bfees?\b|\brent\b|salary|retainer|invoic|deposit|billed|interest|bonus|\$"),
+    ("Notice", r"\bnotices?\b|notif"),
+]
+
+_ABBREVIATIONS = ("Inc.", "Corp.", "Co.", "Ltd.", "No.", "Nos.", "U.S.", "e.g.", "i.e.", "Mr.", "Ms.",
+                  "Mrs.", "Dr.", "St.", "v.", "Sec.", "Art.")
+_SENTENCE_END = re.compile(r'(?<=[.!?])\s+(?=[A-Z("“])|(?<=;)\s+')
+
+
+def split_sentences(text: str) -> List[str]:
+    """Split a clause into sentences without breaking "Meridian Data Partners Inc." apart."""
+    text = re.sub(r"\s+", " ", text).strip()
+    sentences: List[str] = []
+    for piece in _SENTENCE_END.split(text):
+        if sentences and sentences[-1].endswith(_ABBREVIATIONS):
+            sentences[-1] += " " + piece
+        elif piece:
+            sentences.append(piece)
+    return sentences
+
+
+def _without_heading(text: str, title: Optional[str]) -> str:
+    """Drop "Section 8. Early Termination." from the front of its own clause."""
+    if not title:
+        return text
+    pattern = r"\s*" + r"[\s.:\-–—]*".join(re.escape(w) for w in re.findall(r"\w+", title)) + r"\s*[.:]?\s*"
+    return re.sub("^" + pattern, "", text, count=1, flags=re.IGNORECASE)
+
+
+def _values(pattern: re.Pattern, sentence: str) -> List[str]:
+    return list(dict.fromkeys(m.group(0).strip(" ,.;") for m in pattern.finditer(sentence)))
+
+
+def _iso_date(value: str) -> Optional[str]:
+    for layout in ("%B %d, %Y", "%m/%d/%Y"):
+        try:
+            return datetime.strptime(value, layout).date().isoformat()
+        except ValueError:
+            continue
+    return None
+
+
+def _kind(sentence: str):
+    """(kind, position) of the earliest modal; a tie goes to the prohibition."""
+    found = []
+    for order, (kind, pattern) in enumerate(_MODALS):
+        match = re.search(pattern, sentence, re.IGNORECASE)
+        if match:
+            # "neither party ... shall" and "in no event shall either party" name the
+            # party inside the match; elsewhere it comes before the verb.
+            inside = match.group(0).lower().startswith(("neither", "in no event"))
+            end_of_subject = match.end() if inside else match.start()
+            found.append((match.start(), order, kind, end_of_subject))
+    if not found:
+        return None, 0
+    _, _, kind, subject_end = min(found)
+    return kind, subject_end
+
+
+def _party(subject: str) -> Optional[str]:
+    """The party named closest before the verb, which is its grammatical subject in these clauses."""
+    matches = list(_PARTY.finditer(subject))
+    if not matches:
+        return None
+    name = matches[-1].group(0)
+    return name[0].upper() + name[1:]
+
+
+def extract(sections: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Obligations, rights and dated terms from a document's clauses.
+
+    `sections` is [{"title": str|None, "text": str}] in document order.
+    """
+    rows: List[Dict[str, Any]] = []
+    dates: List[Dict[str, Any]] = []
+    laws: List[str] = []
+    seen = set()
+    for section in sections:
+        title = section.get("title")
+        laws.extend(f"{m.group(1)} of {m.group(2)}" for m in GOVERNING_LAW.finditer(section["text"]))
+        for sentence in split_sentences(_without_heading(section["text"], title)):
+            if len(sentence) < 20 or sentence in seen:
+                continue
+            seen.add(sentence)
+            amounts = _values(MONEY, sentence)
+            rates = _values(PERCENT, sentence)
+            periods = _values(DURATION, sentence)
+            days = _values(DATE, sentence)
+            for value in days:
+                iso = _iso_date(value)
+                if iso:
+                    dates.append({"date": iso, "text": sentence, "section": title})
+
+            kind, subject_end = _kind(sentence)
+            has_values = bool(amounts or rates or periods or days)
+            # Duties and prohibitions always count; other sentences only when they fix a figure or date.
+            if kind not in ("Obligation", "Prohibition") and not has_values:
+                continue
+            # Recitals and the opening "entered into on ... between" set the scene; they bind nobody.
+            if sentence.startswith(("WHEREAS", "NOW THEREFORE", "IN WITNESS")) or (
+                    title is None and re.search(r"\b(?:entered into|made(?: effective)?) (?:on|as of)\b", sentence)):
+                continue
+            party = _party(sentence[:subject_end]) if kind else None
+            category = next((name for name, pattern in _CATEGORIES
+                             if re.search(pattern, f"{sentence} {title or ''}", re.IGNORECASE)), "Other")
+            rows.append({
+                "party": party,
+                "type": kind or "Term",
+                "category": category,
+                "text": sentence,
+                "amounts": amounts,
+                "rates": rates,
+                "periods": periods,
+                "dates": days,
+                "section": title,
+                # How much of "who / what figure" the sentence itself states.
+                "confidence": "high" if party and has_values else "medium" if party or has_values else "low",
+            })
+    dates.sort(key=lambda entry: entry["date"])
+    return {"obligations": rows, "key_dates": dates, "governing_law": list(dict.fromkeys(laws))}

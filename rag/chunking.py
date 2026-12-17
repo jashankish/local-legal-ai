@@ -183,3 +183,33 @@ class ClauseChunker:
         # Create hash from text and key metadata
         content = text[:100] + str(metadata.get('source', '')) + str(metadata.get('chunk_index', ''))
         return hashlib.md5(content.encode()).hexdigest()
+
+
+def _merge_windows(previous: str, following: str) -> str:
+    """Join two consecutive windows of one section, dropping the words they share."""
+    head, tail = previous.split(), following.split()
+    for size in range(min(len(head), len(tail)), 0, -1):
+        if head[-size:] == tail[:size]:
+            return " ".join(head + tail[size:])
+    return " ".join(head + tail)
+
+
+def reassemble_sections(ids: List[str], texts: List[str], metadatas: List[Dict]) -> List[Dict]:
+    """Rebuild one document's clauses, in order, from its stored passages.
+
+    Passage ids are "<document>-<NNNN>", so sorting them restores document order
+    (chunk_index restarts in every section and cannot). Windows of a long clause
+    overlap; the shared words are kept once. Passages stored before headings
+    were recorded get one read from the start of their section.
+    """
+    sections: List[Dict] = []
+    current = object()
+    for _, text, metadata in sorted(zip(ids, texts, metadatas), key=lambda row: row[0]):
+        metadata = metadata or {}
+        number = metadata.get("section_num")
+        if sections and number == current:
+            sections[-1]["text"] = _merge_windows(sections[-1]["text"], text)
+            continue
+        current = number
+        sections.append({"title": metadata.get("section_title") or section_heading(text), "text": text})
+    return sections

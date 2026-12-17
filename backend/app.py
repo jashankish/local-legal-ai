@@ -36,6 +36,8 @@ from backend.analytics import AnalyticsManager, QueryMetrics, DocumentMetrics, c
 from backend import matters, registry, store
 from rag.legal_insights import extract_legal_entities, suggest_follow_ups
 from rag.ocr import ocr_available
+from rag.chunking import reassemble_sections
+from rag import obligations
 from security.audit_log import get_audit_logger, request_context
 from backend.integrations import EventNotifier
 from backend.folder_watcher import FolderWatcher
@@ -670,6 +672,40 @@ async def update_document(document_id: str, request: DocumentUpdateRequest,
     })
     message = (f"Filed under {matter['reference']}" if matter else "Removed from its matter")
     return {"document": registry.get(document_id), "message": message}
+
+
+def _obligations_of(documents: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """Obligations and key dates across documents, each row naming where it came from."""
+    combined: Dict[str, List[Any]] = {"obligations": [], "key_dates": [], "governing_law": []}
+    for document in documents:
+        where = registry.lookup_filter(document["id"])
+        stored = chroma_manager.collection.get(where=where, include=["documents", "metadatas"])
+        found = obligations.extract(reassemble_sections(
+            stored.get("ids", []), stored.get("documents", []), stored.get("metadatas", [])))
+        source = {"document_id": document["id"], "filename": document["filename"]}
+        combined["obligations"] += [{**row, **source} for row in found["obligations"]]
+        combined["key_dates"] += [{**row, **source} for row in found["key_dates"]]
+        combined["governing_law"] += [law for law in found["governing_law"]
+                                      if law not in combined["governing_law"]]
+    combined["key_dates"].sort(key=lambda entry: entry["date"])
+    return combined
+
+
+@app.get("/documents/{document_id}/obligations")
+def document_obligations(document_id: str, current_user: User = Depends(get_current_active_user)):
+    """Who must do what, by when and for how much, clause by clause."""
+    document = registry.get(document_id)
+    if document is None:
+        raise HTTPException(status_code=404, detail=f"Document {document_id} not found")
+    return _obligations_of([document])
+
+
+@app.get("/matters/{matter_id}/obligations")
+def matter_obligations(matter_id: str, current_user: User = Depends(get_current_active_user)):
+    """The same table across every document filed under a matter."""
+    if matters.get(matter_id) is None:
+        raise HTTPException(status_code=404, detail="Matter not found")
+    return _obligations_of([d for d in registry.all_documents() if d.get("matter_id") == matter_id])
 
 
 # Document upload endpoint
