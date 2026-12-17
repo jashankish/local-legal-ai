@@ -44,6 +44,7 @@ FastAPI application. Key endpoints:
 | `DELETE /documents/{id}` | Remove a document and all its chunks (uploader or admin) |
 | `GET /documents/stats` | Collection statistics |
 | `PATCH /documents/{id}` | File a document under a matter, or remove it (uploader or admin) |
+| `GET /documents/{id}/obligations`, `/matters/{id}/obligations` | Obligations, rights, figures and key dates, clause by clause |
 | `GET /matters`, `/matters/{id}` | Matter list; one matter's documents, key terms and recent questions |
 | `POST /matters`, `PATCH`/`DELETE /matters/{id}` | Open, edit, close, or delete an empty matter (admin) |
 | `POST /query` | RAG answer with sources, citations, confidence and generation mode |
@@ -207,6 +208,16 @@ vector-store filter itself. Closed matters accept no new documents, and a matter
 with documents can be closed but not deleted. A matter's workspace shows
 administrators every question asked of it and everyone else only their own,
 matching who may read the audit log.
+
+### Obligations — `rag/obligations.py`
+Rule-based, so it needs no model and never paraphrases. Clauses are rebuilt from
+stored passages (`reassemble_sections`), split into sentences, and a sentence
+becomes a row if it states a duty or prohibition ("shall", "must", "may not",
+"is responsible for" …) or fixes an amount, rate, period or date. The party is
+the role or organisation named before that verb. Each row quotes the sentence
+and names its section; confidence reflects whether the sentence itself states a
+party and a figure. It is an index for review, not legal analysis: an obligation
+phrased unusually can be missed.
 
 ### Vector store — `vector_store/chromadb_setup.py`
 Embedded `chromadb.PersistentClient` at `data/chroma_db`, collection

@@ -267,6 +267,7 @@ PAGE_UPLOAD = "📄 Upload Documents"
 PAGE_ASK = "💬 Ask Documents"
 PAGE_LIBRARY = "📁 Document Library"
 PAGE_MATTERS = "🗂️ Matters"
+PAGE_OBLIGATIONS = "📋 Obligations"
 PAGE_USERS = "👥 Users"
 PAGE_INTEGRATIONS = "🔌 Integrations"
 
@@ -1694,6 +1695,75 @@ def show_matter_workspace(matters: List[Dict], library: List[Dict], is_admin: bo
                     st.error(api_error(deleted))
 
 
+def show_obligations():
+    """Who must do what, by when and for how much — for one document or a whole matter."""
+    st.title("📋 Obligations & Key Dates")
+    st.markdown("*Duties, rights, figures and dates pulled from each clause, quoted as written. "
+                "An index for review — read the clause before relying on a row.*")
+
+    documents = (api_client.list_documents() or {}).get("documents", [])
+    if not documents:
+        st.info("Upload a document first; its obligations appear here.")
+        return
+    matters = [m for m in fetch_matters() if m["document_count"]]
+    scopes = {f"/matters/{m['matter_id']}": f"Matter — {matter_label(m)}" for m in matters}
+    scopes.update({f"/documents/{d['id']}": d.get("source") or d.get("filename") for d in documents})
+    scope = st.selectbox("Show obligations for", list(scopes), format_func=scopes.get, key="obligation_scope")
+
+    response = requests.get(f"{BACKEND_URL}{scope}/obligations", headers=auth_headers(), timeout=60)
+    if response.status_code != 200:
+        st.error(api_error(response))
+        return
+    result = response.json()
+    rows, dates = result["obligations"], result["key_dates"]
+
+    col1, col2, col3 = st.columns(3)
+    col1.metric("Rows", len(rows))
+    col2.metric("Key dates", len(dates))
+    col3.metric("Documents", len({r["document_id"] for r in rows}))
+    st.markdown(f"**Governing law:** {', '.join(result['governing_law']) or 'not stated'}")
+    if not rows:
+        st.info("No obligations, figures or dates were recognised.")
+        return
+
+    col1, col2, col3 = st.columns(3)
+    parties = col1.multiselect("Party", sorted({r["party"] for r in rows if r["party"]}))
+    types = col2.multiselect("Type", sorted({r["type"] for r in rows}))
+    categories = col3.multiselect("Category", sorted({r["category"] for r in rows}))
+    shown = [r for r in rows
+             if (not parties or r["party"] in parties)
+             and (not types or r["type"] in types)
+             and (not categories or r["category"] in categories)]
+
+    table = pd.DataFrame([{
+        "Party": r["party"] or "—",
+        "Type": r["type"],
+        "Category": r["category"],
+        "What the clause says": r["text"],
+        "Amounts": ", ".join(r["amounts"] + r["rates"]),
+        "Periods & dates": ", ".join(r["periods"] + r["dates"]),
+        "Section": r["section"] or "",
+        "Document": r["filename"],
+        "Confidence": pretty_label(r["confidence"]),
+    } for r in shown])
+    st.caption(f"{len(shown)} of {len(rows)} rows. Click a column to sort; hover a cell to read it in full.")
+    if shown:
+        st.dataframe(table, width="stretch", hide_index=True, height=min(640, 38 + 35 * len(shown)),
+                     column_config={"Party": st.column_config.TextColumn(width="medium"),
+                                    "What the clause says": st.column_config.TextColumn(width="large")})
+        st.download_button("📥 Export (CSV)", table.to_csv(index=False),
+                           f"obligations_{datetime.now().strftime('%Y%m%d')}.csv", "text/csv",
+                           key="export_obligations")
+
+    if dates:
+        st.markdown("### 📅 Key dates")
+        st.dataframe(pd.DataFrame([{
+            "Date": d["date"], "What it says": d["text"], "Section": d["section"] or "",
+            "Document": d["filename"],
+        } for d in dates]), width="stretch", hide_index=True,
+            column_config={"What it says": st.column_config.TextColumn(width="large")})
+
+
 def display_enhanced_query_result(result: Dict, include_suggestions: bool = True, highlight_entities: bool = True, entry_id: str = None):
     """Display enhanced query result with Phase 4 features."""
     
@@ -2079,6 +2149,7 @@ def main():
         PAGE_ASK: show_enhanced_chat,
         PAGE_LIBRARY: show_files_management,
         PAGE_MATTERS: show_matters,
+        PAGE_OBLIGATIONS: show_obligations,
     }
     if st.session_state.get("user_info", {}).get("role") == "admin":
         pages["📊 Analytics Dashboard"] = show_analytics_dashboard
