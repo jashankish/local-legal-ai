@@ -6,6 +6,7 @@
 // memory for the session; only the sign-in is remembered, under a slug-prefixed
 // sessionStorage key so it cannot collide with another app on the same origin.
 
+import { toIcs } from "./engine/ics.js";
 import { createClient } from "./api.js";
 import { barChart, horizontalBarChart } from "./charts.js";
 import { ENTITY_LABELS } from "./engine/insights.js";
@@ -664,6 +665,7 @@ async function obligationsPage() {
   }
   const shown = rows.filter((row) => OBLIGATION_FILTERS.every(([key]) =>
     !state.obligationFilter[key] || row[key] === state.obligationFilter[key]));
+  state.keyDates = result.key_dates;
   state.obligationRows = shown.map((row) => ({
     Party: row.party || "—",
     Type: row.type,
@@ -697,7 +699,10 @@ async function obligationsPage() {
     { header: "What it says", value: (d) => d.text, wrap: true },
     { header: "Section", value: (d) => d.section || "" },
     { header: "Document", value: (d) => d.filename },
-  ], result.key_dates)}` : ""}`;
+  ], result.key_dates)}
+    <div class="btn-row"><button class="btn" data-action="export-calendar">📆 Add to calendar (.ics)</button></div>
+    <p class="caption">Imports into Outlook, Apple or Google Calendar, with a reminder 14 days before each date.
+      The file contains clause wording; a cloud calendar will store it.</p>` : ""}`;
 }
 
 const CHANGE_BADGES = { changed: "✏️ Changed", added: "➕ Added", removed: "➖ Removed", unchanged: "Unchanged" };
@@ -1420,6 +1425,10 @@ function wireGlobal() {
     }
     else if (action === "export-obligations") {
       downloadFile(`obligations_${new Date().toISOString().slice(0, 10)}.csv`, toCsv(state.obligationRows), "text/csv");
+    }
+    else if (action === "export-calendar") {
+      downloadFile(`key_dates_${new Date().toISOString().slice(0, 10)}.ics`,
+        toIcs(state.keyDates, "Key dates"), "text/calendar");
     }
     else if (action === "export-compare") {
       downloadFile(`comparison_${new Date().toISOString().slice(0, 10)}.csv`, toCsv(state.comparison), "text/csv");

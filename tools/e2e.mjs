@@ -308,6 +308,16 @@ await check("the obligations table reads the sample lease correctly", async () =
   return body.includes("may not assign") ? null : `filtered table reads: ${body.slice(0, 160)}`;
 });
 
+await check("key dates download as a calendar file", async () => {
+  await page.click('button[data-nav="obligations"]');
+  await page.waitForSelector('[data-action="export-calendar"]', { timeout: 15000 });
+  const [download] = await Promise.all([page.waitForEvent("download"), page.click('[data-action="export-calendar"]')]);
+  const chunks = [];
+  for await (const chunk of await download.createReadStream()) chunks.push(chunk);
+  const file = Buffer.concat(chunks).toString("utf8");
+  return file.startsWith("BEGIN:VCALENDAR") && file.includes("BEGIN:VEVENT") ? null : file.slice(0, 120);
+});
+
 await check("comparing the lease with its revised draft shows the new rent", async () => {
   await page.click('button[data-nav="compare"]');
   await page.waitForSelector(".change ins", { timeout: 15000 });

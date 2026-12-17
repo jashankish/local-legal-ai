@@ -1827,6 +1827,13 @@ def show_obligations():
             "Document": d["filename"],
         } for d in dates]), width="stretch", hide_index=True,
             column_config={"What it says": st.column_config.TextColumn(width="large")})
+        calendar = requests.get(f"{BACKEND_URL}{scope}/key-dates.ics", headers=auth_headers(), timeout=60)
+        if calendar.status_code == 200:
+            st.download_button("📆 Add to calendar (.ics)", calendar.content,
+                               f"key_dates_{datetime.now().strftime('%Y%m%d')}.ics", "text/calendar",
+                               key="export_calendar")
+            st.caption("Imports into Outlook, Apple or Google Calendar, with a reminder 14 days before each date. "
+                       "The file contains clause wording; a cloud calendar will store it.")
 
 
 CHANGE_BADGES = {"changed": "✏️ Changed", "added": "➕ Added", "removed": "➖ Removed", "unchanged": "Unchanged"}

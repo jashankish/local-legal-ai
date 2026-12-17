@@ -38,7 +38,7 @@ from backend import feedback, matters, registry, store
 from rag.legal_insights import extract_legal_entities, suggest_follow_ups
 from rag.ocr import ocr_available
 from rag.chunking import reassemble_sections
-from rag import compare, obligations
+from rag import compare, ics, obligations
 from security.audit_log import get_audit_logger, request_context
 from backend.integrations import EventNotifier
 from backend.folder_watcher import FolderWatcher
@@ -731,6 +731,32 @@ def matter_obligations(matter_id: str, current_user: User = Depends(get_current_
     if matters.get(matter_id) is None:
         raise HTTPException(status_code=404, detail="Matter not found")
     return _obligations_of([d for d in registry.all_documents() if d.get("matter_id") == matter_id])
+
+
+def _calendar(documents: List[Dict[str, Any]], name: str, filename: str) -> Response:
+    text = ics.to_ics(_obligations_of(documents)["key_dates"], name)
+    return Response(text, media_type="text/calendar; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{filename}.ics"'})
+
+
+@app.get("/documents/{document_id}/key-dates.ics")
+def document_calendar(document_id: str, current_user: User = Depends(get_current_active_user)):
+    """A document's key dates, to import into a calendar."""
+    document = registry.get(document_id)
+    if document is None:
+        raise HTTPException(status_code=404, detail=f"Document {document_id} not found")
+    return _calendar([document], f"Key dates — {document['filename']}", f"key-dates-{document_id[:8]}")
+
+
+@app.get("/matters/{matter_id}/key-dates.ics")
+def matter_calendar(matter_id: str, current_user: User = Depends(get_current_active_user)):
+    """Every key date across a matter's documents."""
+    matter = matters.get(matter_id)
+    if matter is None:
+        raise HTTPException(status_code=404, detail="Matter not found")
+    return _calendar([d for d in registry.all_documents() if d.get("matter_id") == matter_id],
+                     f"Key dates — {matter['reference']} {matter['name']}",
+                     f"key-dates-{matter['reference']}")
 
 
 @app.get("/compare")

@@ -34,6 +34,7 @@ os.environ.setdefault("SECRET_KEY", "demo-data-generator-not-a-real-secret-key-0
 from rag.embedder import LegalDocumentEmbedder  # noqa: E402
 from rag.chunking import reassemble_sections  # noqa: E402
 from rag.compare import compare as compare_sections  # noqa: E402
+from rag.ics import to_ics  # noqa: E402
 from rag.legal_insights import extract_legal_entities  # noqa: E402
 from rag.obligations import extract as extract_obligations  # noqa: E402
 from scripts.seed_demo import MATTERS  # noqa: E402
@@ -460,6 +461,16 @@ def build_obligations(documents, passages):
     return tables
 
 
+def build_calendar(documents, tables):
+    """The product's calendar file for the sample dates, with a fixed stamp; the self-test compares it."""
+    entries = [{**entry, "document_id": d["id"], "filename": d["filename"]}
+               for d in documents for entry in tables[d["id"]]["key_dates"]]
+    # A long clause with every character the format treats specially exercises folding and escaping.
+    entries.append({"date": "2028-02-29", "document_id": "check", "filename": "check.txt", "section": None,
+                    "text": "Notice; \\ with, every — special § character, " * 4})
+    return {"entries": entries, "expected": to_ics(entries, "Key dates", datetime(2026, 1, 2, 3, 4, 5))}
+
+
 def build_compare(embedder, documents, passages):
     """A revised draft of the sample lease for the Compare page.
 
@@ -504,6 +515,7 @@ def main():
     ]
 
     documents, passages = build_library(embedder)
+    tables = build_obligations(documents, passages)
     matters = build_matters(documents)
     files = {
         "library.json": {
@@ -514,7 +526,8 @@ def main():
                       "name": "legal_documents", "status": "healthy"},
         },
         "entities.json": build_entities(passages),
-        "obligations.json": build_obligations(documents, passages),
+        "obligations.json": tables,
+        "calendar.json": build_calendar(documents, tables),
         "compare.json": build_compare(embedder, documents, passages),
         "analytics.json": build_analytics(documents, passages),
         "audit.json": build_audit(documents),

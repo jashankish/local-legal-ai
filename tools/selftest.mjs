@@ -19,6 +19,7 @@ const WEB = join(ROOT, "web");
 
 const { buildIndex, search, composeAnswer } = await import(join(WEB, "js/engine/retrieval.js"));
 const { extractLegalEntities, suggestFollowUps } = await import(join(WEB, "js/engine/insights.js"));
+const { toIcs } = await import(join(WEB, "js/engine/ics.js"));
 const { compareSections } = await import(join(WEB, "js/engine/compare.js"));
 const { extractObligations, sectionsFromPassages } = await import(join(WEB, "js/engine/obligations.js"));
 const { splitIntoClauses, sectionTitle, searchablePassages } = await import(join(WEB, "js/api.js"));
@@ -76,6 +77,14 @@ console.log("\nObligations match the Python extractor");
     }).find(Boolean);
     check(`${document.filename}: ${expected[document.id].obligations.length} rows`, !problem, problem);
   }
+}
+
+console.log("\nCalendar export matches the Python one");
+{
+  const { entries, expected } = await readJson("calendar.json");
+  check("byte for byte", toIcs(entries, "Key dates", new Date("2026-01-02T03:04:05Z")) === expected);
+  check("no line is longer than 75 octets",
+    expected.split("\r\n").every((line) => Buffer.byteLength(line, "utf8") <= 75));
 }
 
 console.log("\nVersion comparison matches the Python one");

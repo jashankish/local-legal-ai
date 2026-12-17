@@ -1,0 +1,82 @@
+{
+ "entries": [
+  {
+   "date": "2025-03-01",
+   "text": "MASTER SERVICES AGREEMENT This Master Services Agreement (the \"Agreement\") is entered into as of March 1, 2025 (the \"Effective Date\") by and between Harborview Analytics LLC, a Delaware limited liability company (\"Client\"), and Meridian Data Partners Inc., a New York corporation (\"Provider\").",
+   "section": null,
+   "document_id": "a61bd912821f50df350f676265c1fa10",
+   "filename": "master_services_agreement.txt"
+  },
+  {
+   "date": "2025-06-10",
+   "text": "MUTUAL NON-DISCLOSURE AGREEMENT This Mutual Non-Disclosure Agreement (the \"Agreement\") is made as of June 10, 2025 between Cobalt Ridge Biotech Inc., a California corporation, and Lindenfield Capital Advisors LLC, a Delaware limited liability company (each a \"Party\" and together the \"Parties\").",
+   "section": null,
+   "document_id": "214cdb56a814fdcb7b3b0f6c5c40d335",
+   "filename": "mutual_nda.docx"
+  },
+  {
+   "date": "2025-01-15",
+   "text": "COMMERCIAL LEASE AGREEMENT This Commercial Lease Agreement (the \"Lease\") is entered into on January 15, 2025 between Granite Harbor Properties LLC (\"Landlord\") and Fernwood Legal Group PLLC (\"Tenant\").",
+   "section": null,
+   "document_id": "6fdc18f56cf2b684712428c0b200ed46",
+   "filename": "commercial_lease.pdf"
+  },
+  {
+   "date": "2025-04-01",
+   "text": "The term of this Lease is five (5) years, commencing on April 1, 2025 and ending on March 31, 2030, unless terminated earlier as provided herein.",
+   "section": "Section 2. Term",
+   "document_id": "6fdc18f56cf2b684712428c0b200ed46",
+   "filename": "commercial_lease.pdf"
+  },
+  {
+   "date": "2030-03-31",
+   "text": "The term of this Lease is five (5) years, commencing on April 1, 2025 and ending on March 31, 2030, unless terminated earlier as provided herein.",
+   "section": "Section 2. Term",
+   "document_id": "6fdc18f56cf2b684712428c0b200ed46",
+   "filename": "commercial_lease.pdf"
+  },
+  {
+   "date": "2025-02-03",
+   "text": "EMPLOYMENT AGREEMENT This Employment Agreement (the \"Agreement\") is made effective as of February 3, 2025 between Brightwater Robotics Inc., a Massachusetts corporation (the \"Company\"), and Jordan Ellis (the \"Employee\").",
+   "section": null,
+   "document_id": "32ea9f4b6af08c9f11e5f500e049fd2f",
+   "filename": "employment_agreement.txt"
+  },
+  {
+   "date": "2025-05-12",
+   "text": "SOFTWARE LICENSE AGREEMENT This Software License Agreement (the \"Agreement\") is entered into as of May 12, 2025 between Quillmark Software Inc., a Washington corporation (\"Licensor\"), and Alder & Finch LLP, a New York limited liability partnership (\"Licensee\").",
+   "section": null,
+   "document_id": "dd7112c84cba34aa9c2a1a33965394de",
+   "filename": "software_license_agreement.txt"
+  },
+  {
+   "date": "2025-01-15",
+   "text": "FIRST AMENDMENT TO COMMERCIAL LEASE This First Amendment (the \"Amendment\") is made on September 2, 2025 between Granite Harbor Properties LLC (\"Landlord\") and Fernwood Legal Group PLLC (\"Tenant\") and amends the Commercial Lease dated January 15, 2025 for the 12th floor of 410 Market Street, Austin, Texas.",
+   "section": null,
+   "document_id": "96ae41fbd184fd95cbbc4fcf7f5e59b0",
+   "filename": "scanned_lease_amendment.pdf"
+  },
+  {
+   "date": "2025-09-02",
+   "text": "FIRST AMENDMENT TO COMMERCIAL LEASE This First Amendment (the \"Amendment\") is made on September 2, 2025 between Granite Harbor Properties LLC (\"Landlord\") and Fernwood Legal Group PLLC (\"Tenant\") and amends the Commercial Lease dated January 15, 2025 for the 12th floor of 410 Market Street, Austin, Texas.",
+   "section": null,
+   "document_id": "96ae41fbd184fd95cbbc4fcf7f5e59b0",
+   "filename": "scanned_lease_amendment.pdf"
+  },
+  {
+   "date": "2025-11-01",
+   "text": "Effective November 1, 2025, the Premises are expanded to include an additional 1,350 rentable square feet on the 12th floor (the \"Expansion Space\").",
+   "section": "Section 1. Expansion Premises",
+   "document_id": "96ae41fbd184fd95cbbc4fcf7f5e59b0",
+   "filename": "scanned_lease_amendment.pdf"
+  },
+  {
+   "date": "2028-02-29",
+   "document_id": "check",
+   "filename": "check.txt",
+   "section": null,
+   "text": "Notice; \\ with, every \u2014 special \u00a7 character, Notice; \\ with, every \u2014 special \u00a7 character, Notice; \\ with, every \u2014 special \u00a7 character, Notice; \\ with, every \u2014 special \u00a7 character, "
+  }
+ ],
+ "expected": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Local Legal AI//Key dates//EN\r\nCALSCALE:GREGORIAN\r\nX-WR-CALNAME:Key dates\r\nBEGIN:VEVENT\r\nUID:33aa5a8a57c03637@local-legal-ai\r\nDTSTAMP:20260102T030405Z\r\nDTSTART;VALUE=DATE:20250301\r\nDTEND;VALUE=DATE:20250302\r\nSUMMARY:MASTER SERVICES AGREEMENT This Master Services Agreement (the \"Agre\r\n ement\") is\u2026\r\nDESCRIPTION:MASTER SERVICES AGREEMENT This Master Services Agreement (the \"\r\n Agreement\") is entered into as of March 1\\, 2025 (the \"Effective Date\") by\r\n  and between Harborview Analytics LLC\\, a Delaware limited liability compa\r\n ny (\"Client\")\\, and Meridian Data Partners Inc.\\, a New York corporation (\r\n \"Provider\").\\nmaster_services_agreement.txt\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:MASTER SERVICES AGREEMENT This Master Services Agreement (the \"\r\n Agreement\") is\u2026\r\nTRIGGER:-P14D\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:b3484c25e4341734@local-legal-ai\r\nDTSTAMP:20260102T030405Z\r\nDTSTART;VALUE=DATE:20250610\r\nDTEND;VALUE=DATE:20250611\r\nSUMMARY:MUTUAL NON-DISCLOSURE AGREEMENT This Mutual Non-Disclosure Agreemen\r\n t (the\u2026\r\nDESCRIPTION:MUTUAL NON-DISCLOSURE AGREEMENT This Mutual Non-Disclosure Agre\r\n ement (the \"Agreement\") is made as of June 10\\, 2025 between Cobalt Ridge \r\n Biotech Inc.\\, a California corporation\\, and Lindenfield Capital Advisors\r\n  LLC\\, a Delaware limited liability company (each a \"Party\" and together t\r\n he \"Parties\").\\nmutual_nda.docx\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:MUTUAL NON-DISCLOSURE AGREEMENT This Mutual Non-Disclosure Agre\r\n ement (the\u2026\r\nTRIGGER:-P14D\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:35fd9a892cc3bc12@local-legal-ai\r\nDTSTAMP:20260102T030405Z\r\nDTSTART;VALUE=DATE:20250115\r\nDTEND;VALUE=DATE:20250116\r\nSUMMARY:COMMERCIAL LEASE AGREEMENT This Commercial Lease Agreement (the \"Le\r\n ase\") is\u2026\r\nDESCRIPTION:COMMERCIAL LEASE AGREEMENT This Commercial Lease Agreement (the\r\n  \"Lease\") is entered into on January 15\\, 2025 between Granite Harbor Prop\r\n erties LLC (\"Landlord\") and Fernwood Legal Group PLLC (\"Tenant\").\\ncommerc\r\n ial_lease.pdf\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:COMMERCIAL LEASE AGREEMENT This Commercial Lease Agreement (the\r\n  \"Lease\") is\u2026\r\nTRIGGER:-P14D\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:55dce81ce8cc3624@local-legal-ai\r\nDTSTAMP:20260102T030405Z\r\nDTSTART;VALUE=DATE:20250401\r\nDTEND;VALUE=DATE:20250402\r\nSUMMARY:The term of this Lease is five (5) years\\, commencing on April 1\\, \r\n 2025 and\u2026\r\nDESCRIPTION:The term of this Lease is five (5) years\\, commencing on April \r\n 1\\, 2025 and ending on March 31\\, 2030\\, unless terminated earlier as prov\r\n ided herein.\\ncommercial_lease.pdf \u00b7 Section 2. Term\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:The term of this Lease is five (5) years\\, commencing on April \r\n 1\\, 2025 and\u2026\r\nTRIGGER:-P14D\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:5ce635b6cc81f85e@local-legal-ai\r\nDTSTAMP:20260102T030405Z\r\nDTSTART;VALUE=DATE:20300331\r\nDTEND;VALUE=DATE:20300401\r\nSUMMARY:The term of this Lease is five (5) years\\, commencing on April 1\\, \r\n 2025 and\u2026\r\nDESCRIPTION:The term of this Lease is five (5) years\\, commencing on April \r\n 1\\, 2025 and ending on March 31\\, 2030\\, unless terminated earlier as prov\r\n ided herein.\\ncommercial_lease.pdf \u00b7 Section 2. Term\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:The term of this Lease is five (5) years\\, commencing on April \r\n 1\\, 2025 and\u2026\r\nTRIGGER:-P14D\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:c50744e80eb9a314@local-legal-ai\r\nDTSTAMP:20260102T030405Z\r\nDTSTART;VALUE=DATE:20250203\r\nDTEND;VALUE=DATE:20250204\r\nSUMMARY:EMPLOYMENT AGREEMENT This Employment Agreement (the \"Agreement\") is\r\n  made\u2026\r\nDESCRIPTION:EMPLOYMENT AGREEMENT This Employment Agreement (the \"Agreement\"\r\n ) is made effective as of February 3\\, 2025 between Brightwater Robotics I\r\n nc.\\, a Massachusetts corporation (the \"Company\")\\, and Jordan Ellis (the \r\n \"Employee\").\\nemployment_agreement.txt\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:EMPLOYMENT AGREEMENT This Employment Agreement (the \"Agreement\"\r\n ) is made\u2026\r\nTRIGGER:-P14D\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:f1d0502b68a1d2c3@local-legal-ai\r\nDTSTAMP:20260102T030405Z\r\nDTSTART;VALUE=DATE:20250512\r\nDTEND;VALUE=DATE:20250513\r\nSUMMARY:SOFTWARE LICENSE AGREEMENT This Software License Agreement (the \"Ag\r\n reement\") is\u2026\r\nDESCRIPTION:SOFTWARE LICENSE AGREEMENT This Software License Agreement (the\r\n  \"Agreement\") is entered into as of May 12\\, 2025 between Quillmark Softwa\r\n re Inc.\\, a Washington corporation (\"Licensor\")\\, and Alder & Finch LLP\\, \r\n a New York limited liability partnership (\"Licensee\").\\nsoftware_license_a\r\n greement.txt\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:SOFTWARE LICENSE AGREEMENT This Software License Agreement (the\r\n  \"Agreement\") is\u2026\r\nTRIGGER:-P14D\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:b81a3e368be2de04@local-legal-ai\r\nDTSTAMP:20260102T030405Z\r\nDTSTART;VALUE=DATE:20250115\r\nDTEND;VALUE=DATE:20250116\r\nSUMMARY:FIRST AMENDMENT TO COMMERCIAL LEASE This First Amendment (the \"Amen\r\n dment\") is\u2026\r\nDESCRIPTION:FIRST AMENDMENT TO COMMERCIAL LEASE This First Amendment (the \"\r\n Amendment\") is made on September 2\\, 2025 between Granite Harbor Propertie\r\n s LLC (\"Landlord\") and Fernwood Legal Group PLLC (\"Tenant\") and amends the\r\n  Commercial Lease dated January 15\\, 2025 for the 12th floor of 410 Market\r\n  Street\\, Austin\\, Texas.\\nscanned_lease_amendment.pdf\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:FIRST AMENDMENT TO COMMERCIAL LEASE This First Amendment (the \"\r\n Amendment\") is\u2026\r\nTRIGGER:-P14D\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:7222f7a558ed6444@local-legal-ai\r\nDTSTAMP:20260102T030405Z\r\nDTSTART;VALUE=DATE:20250902\r\nDTEND;VALUE=DATE:20250903\r\nSUMMARY:FIRST AMENDMENT TO COMMERCIAL LEASE This First Amendment (the \"Amen\r\n dment\") is\u2026\r\nDESCRIPTION:FIRST AMENDMENT TO COMMERCIAL LEASE This First Amendment (the \"\r\n Amendment\") is made on September 2\\, 2025 between Granite Harbor Propertie\r\n s LLC (\"Landlord\") and Fernwood Legal Group PLLC (\"Tenant\") and amends the\r\n  Commercial Lease dated January 15\\, 2025 for the 12th floor of 410 Market\r\n  Street\\, Austin\\, Texas.\\nscanned_lease_amendment.pdf\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:FIRST AMENDMENT TO COMMERCIAL LEASE This First Amendment (the \"\r\n Amendment\") is\u2026\r\nTRIGGER:-P14D\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:196daaf536e5e217@local-legal-ai\r\nDTSTAMP:20260102T030405Z\r\nDTSTART;VALUE=DATE:20251101\r\nDTEND;VALUE=DATE:20251102\r\nSUMMARY:Effective November 1\\, 2025\\, the Premises are expanded to include \r\n an additional\u2026\r\nDESCRIPTION:Effective November 1\\, 2025\\, the Premises are expanded to incl\r\n ude an additional 1\\,350 rentable square feet on the 12th floor (the \"Expa\r\n nsion Space\").\\nscanned_lease_amendment.pdf \u00b7 Section 1. Expansion Premis\r\n es\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Effective November 1\\, 2025\\, the Premises are expanded to incl\r\n ude an additional\u2026\r\nTRIGGER:-P14D\r\nEND:VALARM\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:7fd71426eb711278@local-legal-ai\r\nDTSTAMP:20260102T030405Z\r\nDTSTART;VALUE=DATE:20280229\r\nDTEND;VALUE=DATE:20280301\r\nSUMMARY:Notice\\; \\\\ with\\, every \u2014 special \u00a7 character\\, Notice\\; \\\\ wit\r\n h\\, every \u2014 special \u00a7\u2026\r\nDESCRIPTION:Notice\\; \\\\ with\\, every \u2014 special \u00a7 character\\, Notice\\; \\\\\r\n  with\\, every \u2014 special \u00a7 character\\, Notice\\; \\\\ with\\, every \u2014 spec\r\n ial \u00a7 character\\, Notice\\; \\\\ with\\, every \u2014 special \u00a7 character\\, \\nc\r\n heck.txt\r\nTRANSP:TRANSPARENT\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Notice\\; \\\\ with\\, every \u2014 special \u00a7 character\\, Notice\\; \\\\\r\n  with\\, every \u2014 special \u00a7\u2026\r\nTRIGGER:-P14D\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+}
