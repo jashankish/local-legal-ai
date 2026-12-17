@@ -15,9 +15,10 @@ import unicodedata
 from collections import Counter
 
 try:
-    from rag import ocr
+    from rag import ocr, page_furniture
 except ImportError:  # imported with rag/ itself on sys.path
     import ocr
+    import page_furniture
 
 
 class ScannedPdfError(ValueError):
@@ -186,9 +187,9 @@ class EnhancedDocumentProcessor:
                     if page_text and page_text.strip():
                         cleaned_page_text = self._clean_text(page_text)
                         if cleaned_page_text.strip():
-                            full_text.append(f"[Page {page_num + 1}]\n{cleaned_page_text}")
+                            full_text.append((page_num + 1, cleaned_page_text))
                 
-                text_content = "\n\n".join(full_text)
+                text_content = self._join_pages(full_text)
                 doc.close()
                 
                 # If PyMuPDF extraction resulted in mostly garbage, try alternative
@@ -224,9 +225,9 @@ class EnhancedDocumentProcessor:
                     if page_text and page_text.strip():
                         cleaned_page_text = self._clean_text(page_text)
                         if cleaned_page_text.strip():
-                            full_text.append(f"[Page {page_num + 1}]\n{cleaned_page_text}")
+                            full_text.append((page_num + 1, cleaned_page_text))
                 
-                text_content = "\n\n".join(full_text)
+                text_content = self._join_pages(full_text)
                 
                 # Extract metadata
                 if pdf_reader.metadata:
@@ -274,6 +275,12 @@ class EnhancedDocumentProcessor:
         except Exception as e:
             raise ValueError(f"Error processing PDF file '{filename}': {e}")
     
+    @staticmethod
+    def _join_pages(pages) -> str:
+        """Number the pages, without their running headers and footers."""
+        bodies = page_furniture.strip_running_lines([text for _, text in pages])
+        return "\n\n".join(f"[Page {number}]\n{body}" for (number, _), body in zip(pages, bodies))
+
     def _is_text_garbled(self, text: str) -> bool:
         """Check if extracted text appears to be garbled or corrupted"""
         if not text or len(text.strip()) < 10:
