@@ -33,6 +33,7 @@ os.environ.setdefault("SECRET_KEY", "demo-data-generator-not-a-real-secret-key-0
 
 from rag.embedder import LegalDocumentEmbedder  # noqa: E402
 from rag.chunking import reassemble_sections  # noqa: E402
+from rag.compare import compare as compare_sections  # noqa: E402
 from rag.legal_insights import extract_legal_entities  # noqa: E402
 from rag.obligations import extract as extract_obligations  # noqa: E402
 from scripts.seed_demo import MATTERS  # noqa: E402
@@ -459,6 +460,28 @@ def build_obligations(documents, passages):
     return tables
 
 
+def build_compare(embedder, documents, passages):
+    """A revised draft of the sample lease for the Compare page.
+
+    Kept out of the library so questions aren't answered from two versions at once.
+    """
+    with open(os.path.join(ROOT, "samples", "versions", "commercial_lease_revised.txt"), encoding="utf-8") as handle:
+        chunks = embedder.chunk_legal_document(handle.read(), {})
+    draft = {
+        "id": "draft-commercial-lease", "title": "Commercial Lease — 410 Market Street (revised draft)",
+        "sections": reassemble_sections(
+            [f"{i:04d}" for i in range(len(chunks))], [c["text"] for c in chunks], [c["metadata"] for c in chunks]),
+    }
+    lease = next(d for d in documents if d["filename"] == "commercial_lease.pdf")
+    own = [p for p in passages if p["document_id"] == lease["id"]]
+    original = reassemble_sections([p["id"] for p in own], [p["text"] for p in own],
+                                   [{"section_num": p["section_num"], "section_title": p["section"]} for p in own])
+    result = compare_sections(original, draft["sections"])
+    return {"draft": draft, "base_id": lease["id"], "expected": {
+        "summary": result["summary"],
+        "changes": [[c["status"], c["old_title"], c["new_title"], c.get("figures")] for c in result["changes"]]}}
+
+
 def build_entities(passages):
     """Pre-extract key terms per passage with the product's own extractor."""
     return {passage["id"]: extract_legal_entities(passage["text"]) for passage in passages}
@@ -492,6 +515,7 @@ def main():
         },
         "entities.json": build_entities(passages),
         "obligations.json": build_obligations(documents, passages),
+        "compare.json": build_compare(embedder, documents, passages),
         "analytics.json": build_analytics(documents, passages),
         "audit.json": build_audit(documents),
         "users.json": build_users(),

@@ -19,6 +19,7 @@ const WEB = join(ROOT, "web");
 
 const { buildIndex, search, composeAnswer } = await import(join(WEB, "js/engine/retrieval.js"));
 const { extractLegalEntities, suggestFollowUps } = await import(join(WEB, "js/engine/insights.js"));
+const { compareSections } = await import(join(WEB, "js/engine/compare.js"));
 const { extractObligations, sectionsFromPassages } = await import(join(WEB, "js/engine/obligations.js"));
 const { splitIntoClauses, sectionTitle, searchablePassages } = await import(join(WEB, "js/api.js"));
 
@@ -75,6 +76,18 @@ console.log("\nObligations match the Python extractor");
     }).find(Boolean);
     check(`${document.filename}: ${expected[document.id].obligations.length} rows`, !problem, problem);
   }
+}
+
+console.log("\nVersion comparison matches the Python one");
+{
+  const { draft, base_id: baseId, expected } = await readJson("compare.json");
+  const result = compareSections(sectionsFromPassages(
+    library.passages.filter((passage) => passage.document_id === baseId)), draft.sections);
+  check("the same clauses are counted", canonical(result.summary) === canonical(expected.summary),
+    `python ${canonical(expected.summary)} js ${canonical(result.summary)}`);
+  const actual = result.changes.map((c) => [c.status, c.old_title, c.new_title, c.figures ?? null]);
+  check("with the same statuses, headings and changed figures", canonical(actual) === canonical(expected.changes),
+    `python ${canonical(expected.changes)}\n          js     ${canonical(actual)}`);
 }
 
 console.log("\nClause splitting reproduces the indexed passages");

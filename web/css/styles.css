@@ -297,3 +297,8 @@ input[type="file"] {
   border: 1px dashed var(--line-strong); border-radius: 8px; padding: .8rem;
 }
 pre { overflow: auto; }
+
+/* Version comparison: removed words struck through, added words underlined. */
+.change p { margin: .5rem 0 0; line-height: 1.65; }
+.change del { background: #fee2e2; color: #991b1b; }
+.change ins { background: #dcfce7; color: #166534; }

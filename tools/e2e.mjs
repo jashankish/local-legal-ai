@@ -154,6 +154,7 @@ const PAGES = [
   ["library", "Document Library"],
   ["matters", "Matters"],
   ["obligations", "Obligations"],
+  ["compare", "Compare Versions"],
   ["analytics", "Analytics Dashboard"],
   ["audit", "Audit Log"],
   ["users", "Users"],
@@ -305,6 +306,15 @@ await check("the obligations table reads the sample lease correctly", async () =
     !document.querySelector("#main tbody").textContent.includes("$18,900"), null, { timeout: 15000 });
   const body = await text("#main tbody");
   return body.includes("may not assign") ? null : `filtered table reads: ${body.slice(0, 160)}`;
+});
+
+await check("comparing the lease with its revised draft shows the new rent", async () => {
+  await page.click('button[data-nav="compare"]');
+  await page.waitForSelector(".change ins", { timeout: 15000 });
+  const added = await page.locator(".change ins").allInnerTexts();
+  const removed = await page.locator(".change del").allInnerTexts();
+  return added.join(" ").includes("$19,750") && removed.join(" ").includes("$18,900")
+    ? null : `added ${added.join(" | ")}; removed ${removed.join(" | ")}`;
 });
 
 await check("the audit chain verifies", async () => {

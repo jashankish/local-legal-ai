@@ -10,8 +10,9 @@
 import { buildIndex, search, composeAnswer } from "./engine/retrieval.js";
 import { extractLegalEntities, suggestFollowUps } from "./engine/insights.js";
 import { extractObligations, sectionsFromPassages } from "./engine/obligations.js";
+import { compareSections } from "./engine/compare.js";
 
-const DEMO_FILES = ["library", "analytics", "audit", "users", "integrations", "questions"];
+const DEMO_FILES = ["library", "analytics", "audit", "users", "integrations", "questions", "compare"];
 
 async function loadDemoData(base) {
   const entries = await Promise.all(DEMO_FILES.map(async (name) => {
@@ -140,6 +141,22 @@ class DemoClient {
   async obligations(scope, id) {
     const documents = this.documents.filter((d) => (scope === "matters" ? d.matter_id === id : d.id === id));
     return this.obligationsOf(documents);
+  }
+
+  /** What can be compared: the library, plus the sample revised draft. */
+  async comparables() {
+    const { documents } = await this.listDocuments();
+    const draft = this.data.compare.draft;
+    return [...documents].sort((a, b) => a.upload_date.localeCompare(b.upload_date))
+      .map((d) => ({ id: d.id, title: d.source || d.filename }))
+      .concat({ id: draft.id, title: draft.title });
+  }
+
+  async compare(baseId, otherId) {
+    const draft = this.data.compare.draft;
+    const sections = (id) => (id === draft.id ? draft.sections
+      : sectionsFromPassages(this.passages.filter((passage) => passage.document_id === id)));
+    return compareSections(sections(baseId), sections(otherId));
   }
 
   async createMatter({ name, client, reference, notes }) {
@@ -495,6 +512,12 @@ class LiveClient {
   deleteDocument(id) { return this.request(`/documents/${id}`, { method: "DELETE" }); }
 
   obligations(scope, id) { return this.request(`/${scope}/${id}/obligations`); }
+  async comparables() {
+    const { documents } = await this.listDocuments();
+    return [...documents].sort((a, b) => a.upload_date.localeCompare(b.upload_date))
+      .map((d) => ({ id: d.id, title: d.source || d.filename }));
+  }
+  compare(base, other) { return this.request(`/compare?${new URLSearchParams({ base, other })}`); }
   listMatters() { return this.request("/matters"); }
   getMatter(id) { return this.request(`/matters/${id}`); }
   createMatter(body) { return this.request("/matters", { method: "POST", json: body }); }

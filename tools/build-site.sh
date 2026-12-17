@@ -47,8 +47,8 @@ tar -C web --exclude='./serve.py' --exclude='.DS_Store' --exclude='__pycache__' 
 
 # The demo cannot work without these, and a silent half-build would deploy green.
 for f in index.html css/styles.css js/app.js js/api.js js/config.js js/charts.js \
-         js/engine/retrieval.js js/engine/insights.js js/engine/obligations.js \
-         demo/library.json demo/analytics.json demo/audit.json demo/users.json \
+         js/engine/retrieval.js js/engine/insights.js js/engine/obligations.js js/engine/compare.js \
+         demo/library.json demo/compare.json demo/analytics.json demo/audit.json demo/users.json \
          demo/integrations.json demo/questions.json favicon.svg \
          og-image.png apple-touch-icon.png; do
   [ -f "$OUT/$f" ] || { echo "missing $f in the build" >&2; exit 1; }

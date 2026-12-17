@@ -30,6 +30,7 @@ const PAGES = [
   { id: "library", label: "📁 Document Library" },
   { id: "matters", label: "🗂️ Matters" },
   { id: "obligations", label: "📋 Obligations" },
+  { id: "compare", label: "🔀 Compare Versions" },
   { id: "analytics", label: "📊 Analytics Dashboard", admin: true },
   { id: "audit", label: "🛡️ Audit Log", admin: true },
   { id: "users", label: "👥 Users", admin: true },
@@ -665,6 +666,55 @@ async function obligationsPage() {
   ], result.key_dates)}` : ""}`;
 }
 
+const CHANGE_BADGES = { changed: "✏️ Changed", added: "➕ Added", removed: "➖ Removed", unchanged: "Unchanged" };
+
+function redline(segments) {
+  return segments.map((segment) => (segment.op === "same" ? escapeHtml(segment.text)
+    : `<${segment.op === "added" ? "ins" : "del"}>${escapeHtml(segment.text)}</${segment.op === "added" ? "ins" : "del"}>`)).join(" ");
+}
+
+async function comparePage() {
+  const documents = await state.client.comparables();
+  const heading = `<h1>🔀 Compare Versions</h1>
+    <p class="em">See what changed between two drafts, clause by clause. Renumbering alone doesn't count as a change.</p>`;
+  if (documents.length < 2) return `${heading}<p class="caption">Upload two versions of a document to compare them.</p>`;
+
+  // Open on the pair that shows the feature: the sample lease and its revised draft.
+  const exists = (id) => documents.some((d) => d.id === id);
+  const lease = documents.find((d) => d.title.startsWith("Commercial Lease"));
+  if (!exists(state.compareBase)) state.compareBase = (lease || documents[0]).id;
+  if (!exists(state.compareOther) || state.compareOther === state.compareBase) {
+    state.compareOther = [...documents].reverse().find((d) => d.id !== state.compareBase).id;
+  }
+  const result = await state.client.compare(state.compareBase, state.compareOther);
+  const select = (id, label, selected, skip) => `<label class="field"><span>${label}</span><select id="${id}">${documents
+    .filter((d) => d.id !== skip).map((d) => `<option value="${escapeHtml(d.id)}"${
+      d.id === selected ? " selected" : ""}>${escapeHtml(d.title)}</option>`).join("")}</select></label>`;
+  const changes = result.changes.filter((c) => state.showUnchanged || c.status !== "unchanged");
+  state.comparison = result.changes.map((c) => ({
+    Change: prettyLabel(c.status), "Earlier clause": c.old_title || "", "Later clause": c.new_title || "",
+    "Earlier wording": c.old_text, "Later wording": c.new_text,
+    "Figures removed": (c.figures?.removed || []).join(", "), "Figures added": (c.figures?.added || []).join(", "),
+  }));
+
+  return `${heading}
+  <div class="cols">${select("compare-base", "Earlier version", state.compareBase)}
+    ${select("compare-other", "Later version", state.compareOther, state.compareBase)}</div>
+  ${metrics(Object.keys(CHANGE_BADGES).map((status) => ({ label: CHANGE_BADGES[status], value: result.summary[status] })))}
+  ${result.summary.changed + result.summary.unchanged === 0
+    ? '<div class="note note-warn">No clause of one matches a clause of the other; these may not be versions of one document.</div>' : ""}
+  <label class="check"><input type="checkbox" id="compare-unchanged"${state.showUnchanged ? " checked" : ""}> Show unchanged clauses</label>
+  <div class="btn-row"><button class="btn" data-action="export-compare">📥 Export comparison (CSV)</button></div>
+  ${changes.length ? changes.map((c) => {
+    let title = c.new_title || c.old_title || "Opening";
+    if (c.status === "changed" && c.old_title && c.old_title !== c.new_title) title += ` (was ${c.old_title})`;
+    const figures = c.figures && (c.figures.removed.length || c.figures.added.length)
+      ? `<p class="caption">Figures: ${escapeHtml(c.figures.removed.join(", ") || "—")} → ${escapeHtml(c.figures.added.join(", ") || "—")}</p>` : "";
+    return `<div class="card change"><b>${CHANGE_BADGES[c.status]} · ${escapeHtml(title)}</b>${figures}
+      <p>${c.status === "changed" ? redline(c.segments) : escapeHtml(c.new_text || c.old_text)}</p></div>`;
+  }).join("") : '<div class="note note-ok">The wording of every clause is the same.</div>'}`;
+}
+
 async function analyticsPage() {
   const tabs = [
     ["usage", "📈 Usage Analytics"],
@@ -1031,6 +1081,7 @@ const PAGE_BUILDERS = {
   library: libraryPage,
   matters: mattersPage,
   obligations: obligationsPage,
+  compare: comparePage,
   analytics: analyticsPage,
   audit: auditPage,
   users: usersPage,
@@ -1315,6 +1366,9 @@ function wireGlobal() {
     else if (action === "export-obligations") {
       downloadFile(`obligations_${new Date().toISOString().slice(0, 10)}.csv`, toCsv(state.obligationRows), "text/csv");
     }
+    else if (action === "export-compare") {
+      downloadFile(`comparison_${new Date().toISOString().slice(0, 10)}.csv`, toCsv(state.comparison), "text/csv");
+    }
     else if (action === "ask") await runQuery(document.getElementById("ask-input").value);
     else if (action === "clear-chat") { state.chat = []; await render(); }
     else if (action === "do-upload") await doUpload();
@@ -1374,6 +1428,9 @@ function wireGlobal() {
       state.obligationFilter[node.dataset.obligationFilter] = node.value;
       await render();
     }
+    else if (node.id === "compare-base") { state.compareBase = node.value; await render(); }
+    else if (node.id === "compare-other") { state.compareOther = node.value; await render(); }
+    else if (node.id === "compare-unchanged") { state.showUnchanged = node.checked; await render(); }
     else if (node.id === "manage-user") { state.selectedUser = node.value; await render(); }
     else if (node.id === "audit-action") { state.auditAction = node.value; await render(); }
     else if (node.id === "audit-status") { state.auditStatus = node.value; await render(); }

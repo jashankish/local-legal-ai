@@ -34,8 +34,15 @@ def _prepare(sections: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     return prepared
 
 
-def _ratio(a: List[str], b: List[str]) -> float:
-    return SequenceMatcher(None, a, b, autojunk=False).ratio()
+def _score(before: Dict, after: Dict) -> Optional[float]:
+    """How alike two clauses are, or None if they can't be the same clause."""
+    same_name = bool(before["name"]) and before["name"] == after["name"]
+    matcher = SequenceMatcher(None, before["words"], after["words"], autojunk=False)
+    # quick_ratio is a cheap upper bound: most pairs are ruled out without a full diff.
+    if not same_name and matcher.quick_ratio() < SIMILAR:
+        return None
+    ratio = matcher.ratio()
+    return same_name + ratio if same_name or ratio >= SIMILAR else None
 
 
 def _align(old: List[Dict], new: List[Dict]) -> Dict[int, int]:
@@ -43,10 +50,9 @@ def _align(old: List[Dict], new: List[Dict]) -> Dict[int, int]:
     candidates = []
     for i, before in enumerate(old):
         for j, after in enumerate(new):
-            same_name = bool(before["name"]) and before["name"] == after["name"]
-            score = _ratio(before["words"], after["words"])
-            if same_name or score >= SIMILAR:
-                candidates.append((same_name + score, -abs(i - j), i, j))
+            score = _score(before, after)
+            if score is not None:
+                candidates.append((score, -abs(i - j), i, j))
     pairs: Dict[int, int] = {}
     used = set()
     for _, _, i, j in sorted(candidates, reverse=True):

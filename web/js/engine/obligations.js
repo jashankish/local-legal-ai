@@ -51,13 +51,13 @@ export function splitSentences(text) {
   return sentences;
 }
 
-function withoutHeading(text, title) {
+export function withoutHeading(text, title) {
   if (!title) return text;
   const words = (title.match(/\w+/g) || []).join("[\\s.:\\-–—]*");
   return text.replace(new RegExp(`^\\s*${words}\\s*[.:]?\\s*`, "i"), "");
 }
 
-const values = (pattern, sentence) => [...new Set([...sentence.matchAll(pattern)]
+export const values = (pattern, sentence) => [...new Set([...sentence.matchAll(pattern)]
   .map((match) => match[0].replace(/^[ ,.;]+|[ ,.;]+$/g, "")))];
 
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august",
@@ -156,5 +156,9 @@ export function sectionsFromPassages(passages) {
       last.text = head.concat(tail.slice(size)).join(" ");
     } else sections.push({ title, text: passage.text });
   }
-  return sections;
+  // Page-break markers from PDF extraction are not part of any clause.
+  for (const section of sections) {
+    section.text = section.text.replace(/\[Page \d+(?: [^\]]*)?\]/g, " ").split(/\s+/).filter(Boolean).join(" ");
+  }
+  return sections.filter((section) => section.text);
 }

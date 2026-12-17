@@ -1,0 +1,151 @@
+{
+ "draft": {
+  "id": "draft-commercial-lease",
+  "title": "Commercial Lease \u2014 410 Market Street (revised draft)",
+  "sections": [
+   {
+    "title": null,
+    "text": "COMMERCIAL LEASE AGREEMENT This Commercial Lease Agreement (the \"Lease\") is entered into on January 15, 2025 between Granite Harbor Properties LLC (\"Landlord\") and Fernwood Legal Group PLLC (\"Tenant\")."
+   },
+   {
+    "title": "Section 1. Premises",
+    "text": "Section 1. Premises. Landlord leases to Tenant approximately 4,200 rentable square feet on the 12th floor of the building located at 410 Market Street, Austin, Texas (the \"Premises\")."
+   },
+   {
+    "title": "Section 2. Term",
+    "text": "Section 2. Term. The term of this Lease is five (5) years, commencing on April 1, 2025 and ending on March 31, 2030, unless terminated earlier as provided herein."
+   },
+   {
+    "title": "Section 3. Base Rent",
+    "text": "Section 3. Base Rent. Tenant shall pay base rent of $19,750 per month, due on the first day of each calendar month. Base rent increases by four percent (4%) on each anniversary of the commencement date. Rent not received within five (5) days of the due date incurs a late fee of five percent (5%) of the overdue amount."
+   },
+   {
+    "title": "Section 4. Security Deposit",
+    "text": "Section 4. Security Deposit. Tenant shall deposit $37,800 with Landlord as security for Tenant's performance. Landlord shall return the deposit, less lawful deductions, within thirty (30) days after the Lease ends."
+   },
+   {
+    "title": "Section 5. Maintenance and Repairs",
+    "text": "Section 5. Maintenance and Repairs. Landlord is responsible for the roof, structure, elevators and building systems. Tenant is responsible for interior repairs and for damage caused by Tenant or its invitees."
+   },
+   {
+    "title": "Section 6. Assignment and Subletting",
+    "text": "Section 6. Assignment and Subletting. Tenant may not assign this Lease or sublet any part of the Premises without Landlord's prior written consent, which shall not be unreasonably withheld, conditioned or delayed."
+   },
+   {
+    "title": "Section 7. Early Termination",
+    "text": "Section 7. Early Termination. Tenant may terminate this Lease effective on the last day of the thirty-sixth (36th) month by giving Landlord at least six (6) months prior written notice and paying a termination fee equal to four (4) months of then-current base rent."
+   },
+   {
+    "title": "Section 8. Default",
+    "text": "Section 8. Default. If Tenant fails to pay rent within ten (10) days after written notice of non-payment, or fails to cure any other default within thirty (30) days after written notice, Landlord may terminate this Lease and pursue all remedies available at law."
+   },
+   {
+    "title": "Section 9. Governing Law",
+    "text": "Section 9. Governing Law. This Lease is governed by the laws of the State of Texas."
+   },
+   {
+    "title": "Section 10. Parking",
+    "text": "Section 10. Parking. Landlord shall provide Tenant with eight (8) reserved parking spaces in the building garage at no additional charge."
+   }
+  ]
+ },
+ "base_id": "6fdc18f56cf2b684712428c0b200ed46",
+ "expected": {
+  "summary": {
+   "changed": 2,
+   "added": 1,
+   "removed": 1,
+   "unchanged": 8
+  },
+  "changes": [
+   [
+    "unchanged",
+    null,
+    null,
+    null
+   ],
+   [
+    "unchanged",
+    "Section 1. Premises",
+    "Section 1. Premises",
+    null
+   ],
+   [
+    "unchanged",
+    "Section 2. Term",
+    "Section 2. Term",
+    null
+   ],
+   [
+    "changed",
+    "Section 3. Base Rent",
+    "Section 3. Base Rent",
+    {
+     "removed": [
+      "$18,900",
+      "3%"
+     ],
+     "added": [
+      "$19,750",
+      "4%"
+     ]
+    }
+   ],
+   [
+    "unchanged",
+    "Section 4. Security Deposit",
+    "Section 4. Security Deposit",
+    null
+   ],
+   [
+    "removed",
+    "Section 5. Use",
+    null,
+    null
+   ],
+   [
+    "unchanged",
+    "Section 6. Maintenance and Repairs",
+    "Section 5. Maintenance and Repairs",
+    null
+   ],
+   [
+    "unchanged",
+    "Section 7. Assignment and Subletting",
+    "Section 6. Assignment and Subletting",
+    null
+   ],
+   [
+    "changed",
+    "Section 8. Early Termination",
+    "Section 7. Early Termination",
+    {
+     "removed": [
+      "nine (9) months"
+     ],
+     "added": [
+      "six (6) months"
+     ]
+    }
+   ],
+   [
+    "unchanged",
+    "Section 9. Default",
+    "Section 8. Default",
+    null
+   ],
+   [
+    "unchanged",
+    "Section 10. Governing Law",
+    "Section 9. Governing Law",
+    null
+   ],
+   [
+    "added",
+    null,
+    "Section 10. Parking",
+    null
+   ]
+  ]
+ }
+}
