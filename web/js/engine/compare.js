@@ -15,8 +15,19 @@ const headingName = (title) => (title ? title.trim().toLowerCase()
 function prepare(sections) {
   return sections.map((section) => {
     const text = withoutHeading(section.text, section.title).replace(/\s+/g, " ").trim();
-    return { title: section.title || null, name: headingName(section.title), text, words: text.split(" ").filter(Boolean) };
+    const words = text.split(" ").filter(Boolean);
+    const counts = new Map();
+    for (const word of words) counts.set(word, (counts.get(word) || 0) + 1);
+    return { title: section.title || null, name: headingName(section.title), text, words, counts, joined: words.join(" ") };
   });
+}
+
+/** Words the two have in common, ignoring order: an upper bound on what a diff can keep. */
+function sharedWords(a, b) {
+  const [small, large] = a.counts.size <= b.counts.size ? [a, b] : [b, a];
+  let shared = 0;
+  for (const [word, count] of small.counts) shared += Math.min(count, large.counts.get(word) || 0);
+  return shared;
 }
 
 /** Word-level operations turning `before` into `after`, plus the number of words kept. */
@@ -70,7 +81,10 @@ function align(oldOnes, newOnes) {
     newOnes.forEach((after, j) => {
       const sameName = Boolean(before.name) && before.name === after.name;
       const total = before.words.length + after.words.length;
-      const ratio = total ? (2 * diff(before.words, after.words).kept) / total : 1;
+      const toRatio = (kept) => (total ? (2 * kept) / total : 1);
+      // Most pairs share too few words to be versions of each other: no need to diff them.
+      if (!sameName && toRatio(sharedWords(before, after)) < SIMILAR) return;
+      const ratio = before.joined === after.joined ? 1 : toRatio(diff(before.words, after.words).kept);
       if (sameName || ratio >= SIMILAR) candidates.push([sameName + ratio, -Math.abs(i - j), i, j]);
     });
   });
