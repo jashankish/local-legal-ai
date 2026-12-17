@@ -47,6 +47,7 @@ class DemoClient {
     this.inboxRecent = data.integrations.inbox.recent.map((row) => ({ ...row }));
     this.matters = (data.library.matters || []).map((matter) => ({ ...matter }));
     this.queriesAsked = 0;
+    this.ratings = new Map(); // query_id -> {rating, note, question, username, rated_at}
   }
 
   searchable() { return searchablePassages(this.documents, this.passages); }
@@ -157,6 +158,26 @@ class DemoClient {
     const sections = (id) => (id === draft.id ? draft.sections
       : sectionsFromPassages(this.passages.filter((passage) => passage.document_id === id)));
     return compareSections(sections(baseId), sections(otherId));
+  }
+
+  async sendFeedback(queryId, rating, note, question) {
+    this.ratings.set(queryId, {
+      query_id: queryId, rating, note: (note || "").trim() || null, question,
+      username: this.username, rated_at: nowIso(),
+    });
+    this.record("query.feedback", "success", this.username, queryId, { rating });
+    return { feedback: this.ratings.get(queryId) };
+  }
+
+  async feedbackSummary() {
+    const all = [...this.ratings.values()];
+    return {
+      data: {
+        helpful: all.filter((r) => r.rating === "helpful").length,
+        unhelpful: all.filter((r) => r.rating === "unhelpful").length,
+        needs_review: all.filter((r) => r.rating === "unhelpful").reverse(),
+      },
+    };
   }
 
   async createMatter({ name, client, reference, notes }) {
@@ -325,6 +346,7 @@ class DemoClient {
       (byId.get(source.document_id) || {}).document_type).filter(Boolean))];
 
     this.queriesAsked += 1;
+    const queryId = `demo-q${this.queriesAsked}`;
     this.record("query.ask", "success", this.username, "", {
       passages: sources.length,
       top_similarity: sources.length ? sources[0].similarity_score : 0,
@@ -333,6 +355,7 @@ class DemoClient {
     });
 
     return {
+      query_id: queryId,
       answer,
       sources,
       citations,
@@ -518,6 +541,10 @@ class LiveClient {
       .map((d) => ({ id: d.id, title: d.source || d.filename }));
   }
   compare(base, other) { return this.request(`/compare?${new URLSearchParams({ base, other })}`); }
+  sendFeedback(queryId, rating, note) {
+    return this.request(`/answers/${queryId}/feedback`, { method: "POST", json: { rating, note } });
+  }
+  feedbackSummary() { return this.request("/analytics/feedback"); }
   listMatters() { return this.request("/matters"); }
   getMatter(id) { return this.request(`/matters/${id}`); }
   createMatter(body) { return this.request("/matters", { method: "POST", json: body }); }

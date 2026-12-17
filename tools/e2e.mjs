@@ -317,6 +317,23 @@ await check("comparing the lease with its revised draft shows the new rent", asy
     ? null : `added ${added.join(" | ")}; removed ${removed.join(" | ")}`;
 });
 
+await check("an unhelpful rating and its note reach the feedback tab", async () => {
+  await page.click('button[data-nav="ask"]');
+  await page.waitForSelector("#ask-input", { timeout: 15000 });
+  await page.fill("#ask-input", "What is the monthly retainer?");
+  await page.click('[data-action="ask"]');
+  await page.waitForSelector('#ask-history details[open] [data-rate="unhelpful"]', { timeout: 20000 });
+  await page.click('#ask-history details[open] [data-rate="unhelpful"]');
+  await page.fill('#ask-history details[open] input[id^="feedback-note-"]', "Missed the hourly rate.");
+  await page.click('#ask-history details[open] [data-note="yes"]');
+  await page.waitForSelector("text=Note saved", { timeout: 10000 });
+  await page.click('button[data-nav="analytics"]');
+  await page.click('[data-tab="feedback"]');
+  await page.waitForSelector("#analytics-body tbody tr", { timeout: 15000 });
+  const body = await text("#analytics-body tbody");
+  return body.includes("Missed the hourly rate.") ? null : `table reads: ${body.slice(0, 160)}`;
+});
+
 await check("the audit chain verifies", async () => {
   await page.click('button[data-nav="audit"]');
   await page.waitForSelector('[data-action="verify-chain"]', { timeout: 15000 });

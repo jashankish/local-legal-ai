@@ -21,6 +21,7 @@ const ACTIVITY_LABELS = {
   "user.password_reset": "Password resets", "integration.test": "Integration tests",
   "access.ip_denied": "Blocked by IP rules", "matter.create": "Matters opened",
   "matter.update": "Matter updates", "document.assign": "Documents filed",
+  "query.feedback": "Answers rated",
 };
 
 const PAGES = [
@@ -353,6 +354,38 @@ async function askPage() {
   <div id="ask-history">${renderHistory()}</div>`;
 }
 
+/** Thumbs up or down under an answer, with an optional note on what was wrong. */
+function renderFeedback(entry, index) {
+  if (!entry.result.query_id) return "";
+  const button = (rating, label) => `<button class="btn btn-sm${entry.rating === rating ? " btn-primary" : ""}"
+    data-rate="${rating}" data-entry="${index}" aria-pressed="${entry.rating === rating}">${label}</button>`;
+  return `<p><b>Was this answer helpful?</b></p>
+    <div class="btn-row">${button("helpful", "👍 Yes")}${button("unhelpful", "👎 No")}</div>
+    ${entry.rating === "unhelpful" ? `<label class="field"><span>What was wrong or missing? (optional)</span>
+        <input type="text" id="feedback-note-${index}" maxlength="1000" value="${escapeHtml(entry.note || "")}"></label>
+      <div class="btn-row"><button class="btn btn-sm" data-rate="unhelpful" data-entry="${index}" data-note="yes">Save note</button></div>` : ""}
+    ${entry.note ? '<p class="caption">Note saved. Administrators can see it under Analytics → Feedback.</p>'
+      : entry.rating === "helpful" ? '<p class="caption">Thanks — recorded.</p>' : ""}`;
+}
+
+async function rateAnswer(button) {
+  const index = Number(button.dataset.entry);
+  const entry = state.chat[index];
+  const note = button.dataset.note ? document.getElementById(`feedback-note-${index}`).value : null;
+  try {
+    await state.client.sendFeedback(entry.result.query_id, button.dataset.rate, note, entry.question);
+  } catch (error) {
+    toast(error.message);
+    return;
+  }
+  entry.rating = button.dataset.rate;
+  entry.note = note || null;
+  // Keep whichever answers the reader had open.
+  const open = [...document.querySelectorAll("#ask-history details")].map((node) => node.open);
+  document.getElementById("ask-history").innerHTML = renderHistory();
+  document.querySelectorAll("#ask-history details").forEach((node, i) => { node.open = open[i]; });
+}
+
 function renderHistory() {
   if (!state.chat.length) return "";
   const showSuggestions = document.getElementById("ask-suggestions");
@@ -369,6 +402,7 @@ function renderHistory() {
         <p class="caption">Asked at: ${escapeHtml(entry.askedAt)}${
           entry.scope ? ` · searched only ${escapeHtml(entry.scope)}` : ""}</p>
         ${renderAnswer(entry.result, { withSuggestions, withEntities })}
+        ${renderFeedback(entry, state.chat.indexOf(entry))}
       </div>
     </details>`;
   }).join("");
@@ -722,6 +756,7 @@ async function analyticsPage() {
     ["similarity", "🔗 Similarity Analysis"],
     ["activity", "👥 User Activity"],
     ["reports", "📋 Reports"],
+    ["feedback", "💬 Feedback"],
   ];
   const body = await analyticsTabBody(state.analyticsTab);
   return `<h1>📊 Analytics Dashboard</h1>
@@ -732,6 +767,25 @@ async function analyticsPage() {
 }
 
 async function analyticsTabBody(tab) {
+  if (tab === "feedback") {
+    const { data } = await state.client.feedbackSummary();
+    const rated = data.helpful + data.unhelpful;
+    return `<h2>💬 Answer Feedback</h2>
+      ${metrics([
+        { label: "👍 Helpful", value: data.helpful },
+        { label: "👎 Unhelpful", value: data.unhelpful },
+        { label: "Rated helpful", value: rated ? fmtPercent(data.helpful / rated) : "—" },
+      ])}
+      <h3>Answers to review</h3>
+      ${table([
+        { header: "When (UTC)", value: (r) => fmtDateTime(r.rated_at).slice(0, 16) },
+        { header: "User", value: (r) => r.username },
+        { header: "Question", value: (r) => r.question, wrap: true },
+        { header: "What was wrong", value: (r) => r.note || "", wrap: true },
+      ], data.needs_review, { empty: rated ? "No answer has been rated unhelpful."
+        : "No ratings yet. Users can rate answers on the Ask Documents page." })}`;
+  }
+
   if (tab === "usage") {
     const { data } = await state.client.analytics("usage");
     const query = data.query_analytics;
@@ -1313,6 +1367,7 @@ function wireGlobal() {
     const button = event.target.closest("button, [data-nav]");
     if (!button) return;
 
+    if (button.dataset.rate) { await rateAnswer(button); return; }
     if (button.dataset.nav) { navigate(button.dataset.nav); await render(); return; }
     if (button.dataset.suggest) {
       const input = document.getElementById("ask-input");
