@@ -241,8 +241,8 @@ that supports it in square brackets, for example: "The fee is $500 per month [2]
         parts = []
         for i, result in enumerate(retrieval_results, 1):
             source = result.metadata.get('source', f'Document {i}')
-            section = result.metadata.get('section_num')
-            label = f"[{i}] {source}" + (f", section {section}" if section not in (None, "") else "")
+            section = result.metadata.get('section_title')
+            label = f"[{i}] {source}" + (f", {section}" if section else "")
             parts.append(f"{label}\n{result.content}")
         return "\n\n".join(parts)
 

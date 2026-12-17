@@ -1484,6 +1484,7 @@ def to_display_result(result: Dict) -> Dict:
             "similarity": s.get("similarity_score", 0.0),
             "chunk_index": s.get("chunk_index", 0),
             "category": (s.get("metadata") or {}).get("category", "general"),
+            "section": (s.get("metadata") or {}).get("section_title"),
         } for s in result.get("sources", [])],
     }
 
@@ -1747,7 +1748,8 @@ def display_enhanced_query_result(result: Dict, include_suggestions: bool = True
             marker = "✅ cited" if i in cited else "retrieved"
             content = source.get("content") or source.get("text") or "Content not available"
             with st.container(border=True):
-                st.markdown(f"**[{i}] {source_name}** · {category} · relevance {similarity:.2f} · _{marker}_")
+                section = f" · {source['section']}" if source.get("section") else ""
+                st.markdown(f"**[{i}] {source_name}**{section} · {category} · relevance {similarity:.2f} · _{marker}_")
                 st.caption(content if len(content) <= 600 else content[:600].rsplit(" ", 1)[0] + "…")
 
 def sign_out(notice: Optional[str] = None):

@@ -3,7 +3,41 @@
 import hashlib
 import re
 from datetime import datetime
-from typing import Dict, List
+from typing import Dict, List, Optional
+
+_NUMBERED_HEADING = re.compile(
+    r"\s*(Section|Article|Chapter|Part|Clause)\s+(\d+(?:\.\d+)*|[IVXL]+)\b"
+    r"(?:\s*[.:\-–—]?\s*([A-Z][^.:\n]{1,60}?)\s*(?=[.:]|\n|$))?", re.IGNORECASE)
+# "7. Limitation of Liability." - a short capitalised title, then punctuation or a new line.
+_PLAIN_NUMBERED = re.compile(r"\s*(\d+(?:\.\d+)*)\.\s+([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$)")
+
+
+def _is_title(words: str) -> bool:
+    """Headings are capitalised phrases; a sentence that merely starts a clause is not."""
+    minor = {"a", "an", "and", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with"}
+    parts = re.findall(r"[A-Za-z]+", words)
+    return bool(parts) and len(parts) <= 8 and all(w[0].isupper() or w in minor for w in parts)
+
+
+def section_heading(section: str) -> Optional[str]:
+    """The heading a section opens with, as a citation would name it, or None.
+
+    "Section 8. Early Termination. Tenant may..." -> "Section 8. Early Termination"
+    """
+    match = _NUMBERED_HEADING.match(section)
+    if match:
+        kind, number, title = match.groups()
+        label = f"{kind.capitalize()} {number.upper()}"
+        return f"{label}. {title}" if title and _is_title(title) else label
+    match = _PLAIN_NUMBERED.match(section)
+    if match and _is_title(match.group(2)):
+        return f"{match.group(1)}. {match.group(2)}"
+    opening = section.lstrip()
+    if opening.startswith("WHEREAS"):
+        return "Recitals"
+    if opening.startswith("IN WITNESS WHEREOF"):
+        return "Signatures"
+    return None
 
 
 class ClauseChunker:
@@ -69,11 +103,20 @@ class ClauseChunker:
             # We found legal sections, process each
             for i, section in enumerate(section_splits):
                 section_chunks = self._chunk_by_size(section, metadata, section_num=i)
+                # Read from the whole section, so every window of a long clause
+                # is attributed, not only the one that starts with the heading.
+                heading = section_heading(section)
+                if heading:
+                    for chunk in section_chunks:
+                        chunk['metadata']['section_title'] = heading
                 chunks.extend(section_chunks)
         else:
             # No clear sections, use size-based chunking
             chunks = self._chunk_by_size(text, metadata)
         
+        # chunk_index restarts in every section; this is the position in the document.
+        for sequence, chunk in enumerate(chunks):
+            chunk['metadata']['chunk_seq'] = sequence
         return chunks
     
     def _split_by_legal_sections(self, text: str) -> List[str]:

@@ -424,7 +424,8 @@ function renderAnswer(result, { withSuggestions = true, withEntities = true } = 
         <div class="source-head">
           <b>[${number}] ${escapeHtml(metadata.source || source.document_id || "Unknown")}</b>
           · ${escapeHtml(prettyLabel(metadata.category))}
-          ${metadata.section ? `· ${escapeHtml(metadata.section)}` : ""}
+          ${metadata.section_title || metadata.section
+            ? `· ${escapeHtml(metadata.section_title || metadata.section)}` : ""}
           · relevance ${(source.similarity_score ?? 0).toFixed(2)}
           · ${cited.has(number) ? '<span class="tag-cited">✅ cited</span>' : '<em class="subtle">retrieved</em>'}
         </div>

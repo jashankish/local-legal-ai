@@ -21,7 +21,6 @@ import argparse
 import hashlib
 import json
 import os
-import re
 import sys
 from datetime import datetime, timedelta, timezone
 
@@ -86,17 +85,6 @@ def stable_id(*parts: str) -> str:
     return hashlib.sha256("|".join(parts).encode()).hexdigest()[:32]
 
 
-def section_title(text: str) -> str:
-    """The clause heading a passage sits under, for display next to a citation."""
-    match = re.match(r"\s*(Section|Article)\s+(\d+)\.\s*([A-Z][A-Za-z ,'&/-]{2,60}?)\.", text)
-    if match:
-        return f"{match.group(1)} {match.group(2)}. {match.group(3).strip()}"
-    match = re.match(r"\s*(Section|Article)\s+(\d+)", text)
-    if match:
-        return f"{match.group(1)} {match.group(2)}"
-    return ""
-
-
 def build_library(embedder):
     """Chunk every sample document the way the real ingestion pipeline would."""
     documents, passages = [], []
@@ -118,7 +106,7 @@ def build_library(embedder):
                 "id": f"{document_id}-{index:04d}",
                 "document_id": document_id,
                 "chunk_index": index,
-                "section": section_title(body),
+                "section": chunk["metadata"].get("section_title", ""),
                 "text": body,
             })
 
