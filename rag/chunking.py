@@ -185,6 +185,9 @@ class ClauseChunker:
         return hashlib.md5(content.encode()).hexdigest()
 
 
+_PAGE_MARKER = re.compile(r"\[Page \d+(?: [^\]]*)?\]")
+
+
 def _merge_windows(previous: str, following: str) -> str:
     """Join two consecutive windows of one section, dropping the words they share."""
     head, tail = previous.split(), following.split()
@@ -212,4 +215,7 @@ def reassemble_sections(ids: List[str], texts: List[str], metadatas: List[Dict])
             continue
         current = number
         sections.append({"title": metadata.get("section_title") or section_heading(text), "text": text})
-    return sections
+    # PDF extraction marks page breaks in the text; they are not part of any clause.
+    for section in sections:
+        section["text"] = " ".join(_PAGE_MARKER.sub(" ", section["text"]).split())
+    return [section for section in sections if section["text"]]

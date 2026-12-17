@@ -26,6 +26,7 @@ the real screens on fictional sample agreements, running entirely client-side
 | 🏛 Key-term extraction (parties, amounts, periods, dates, governing law) and follow-up suggestions | ✅ |
 | 🗂 Document library: per-document listing, search, delete | ✅ |
 | 📋 Obligations and key dates: who must do what, by when, for how much, clause by clause, with CSV export | ✅ |
+| 🔀 Version comparison: redline two drafts clause by clause, with changed figures called out | ✅ |
 | 💼 Client matters: file documents by engagement, ask within one matter, matter workspace with CSV report | ✅ |
 | 📊 Admin analytics: usage, query types, latency, document similarity, user activity | ✅ |
 | 🛡 Tamper-evident audit log (hash-chained) with filters and CSV export | ✅ |

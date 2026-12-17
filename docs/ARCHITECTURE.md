@@ -45,6 +45,8 @@ FastAPI application. Key endpoints:
 | `GET /documents/stats` | Collection statistics |
 | `PATCH /documents/{id}` | File a document under a matter, or remove it (uploader or admin) |
 | `GET /documents/{id}/obligations`, `/matters/{id}/obligations` | Obligations, rights, figures and key dates, clause by clause |
+| `GET /compare?base=&other=` | Clause-by-clause changes between two documents |
+| `GET /documents/{id}/similar` | The documents closest to one, as candidates for comparison |
 | `GET /matters`, `/matters/{id}` | Matter list; one matter's documents, key terms and recent questions |
 | `POST /matters`, `PATCH`/`DELETE /matters/{id}` | Open, edit, close, or delete an empty matter (admin) |
 | `POST /query` | RAG answer with sources, citations, confidence and generation mode |
@@ -218,6 +220,14 @@ the role or organisation named before that verb. Each row quotes the sentence
 and names its section; confidence reflects whether the sentence itself states a
 party and a figure. It is an index for review, not legal analysis: an obligation
 phrased unusually can be missed.
+
+### Version comparison — `rag/compare.py`
+Clauses are matched by heading with the number ignored, then by wording (at
+least half the words in common), one to one. Each result is unchanged, changed,
+added or removed, in the later document's order; changed clauses carry a
+word-level diff and the amounts, rates, periods and dates that differ. It
+compares extracted text, so two scans of poor quality will show OCR noise as
+changes.
 
 ### Vector store — `vector_store/chromadb_setup.py`
 Embedded `chromadb.PersistentClient` at `data/chroma_db`, collection

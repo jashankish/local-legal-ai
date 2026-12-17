@@ -268,6 +268,7 @@ PAGE_ASK = "💬 Ask Documents"
 PAGE_LIBRARY = "📁 Document Library"
 PAGE_MATTERS = "🗂️ Matters"
 PAGE_OBLIGATIONS = "📋 Obligations"
+PAGE_COMPARE = "🔀 Compare Versions"
 PAGE_USERS = "👥 Users"
 PAGE_INTEGRATIONS = "🔌 Integrations"
 
@@ -1764,6 +1765,97 @@ def show_obligations():
             column_config={"What it says": st.column_config.TextColumn(width="large")})
 
 
+CHANGE_BADGES = {"changed": "✏️ Changed", "added": "➕ Added", "removed": "➖ Removed", "unchanged": "Unchanged"}
+
+
+def redline(segments: List[Dict[str, str]]) -> str:
+    """Word-level changes as HTML: removed struck through, added underlined."""
+    styles = {
+        "removed": "background:#fee2e2;color:#991b1b;text-decoration:line-through",
+        "added": "background:#dcfce7;color:#166534;text-decoration:underline",
+    }
+    parts = []
+    for segment in segments:
+        # "$" would otherwise start a LaTeX span in Streamlit markdown.
+        text = html.escape(segment["text"]).replace("$", "&#36;")
+        style = styles.get(segment["op"])
+        parts.append(f'<span style="{style}">{text}</span>' if style else text)
+    return " ".join(parts)
+
+
+def show_compare():
+    """Clause-by-clause comparison of two versions of a document."""
+    st.title("🔀 Compare Versions")
+    st.markdown("*See what changed between two drafts, clause by clause. "
+                "Renumbering alone doesn't count as a change.*")
+
+    documents = (api_client.list_documents() or {}).get("documents", [])
+    documents.sort(key=lambda d: str(d.get("upload_date", "")))  # oldest first: the earlier draft
+    if len(documents) < 2:
+        st.info("Upload two versions of a document to compare them.")
+        return
+    names = {d["id"]: f"{d.get('source') or d.get('filename')} ({str(d.get('upload_date', ''))[:10]})"
+             for d in documents}
+    col1, col2 = st.columns(2)
+    base = col1.selectbox("Earlier version", list(names), format_func=names.get, key="compare_base")
+
+    others = [i for i in names if i != base]
+    closest = requests.get(f"{BACKEND_URL}/documents/{base}/similar", headers=auth_headers(), timeout=60)
+    ranked = [s["document_id"] for s in closest.json().get("similar", [])] if closest.status_code == 200 else []
+    others.sort(key=lambda i: ranked.index(i) if i in ranked else len(ranked))
+    other = col2.selectbox("Later version", others, format_func=names.get, key=f"compare_other_{base}",
+                           help="Most similar documents are listed first.")
+
+    response = requests.get(f"{BACKEND_URL}/compare", headers=auth_headers(), timeout=120,
+                            params={"base": base, "other": other})
+    if response.status_code != 200:
+        st.error(api_error(response))
+        return
+    result = response.json()
+    summary = result["summary"]
+    columns = st.columns(4)
+    for column, status in zip(columns, ("changed", "added", "removed", "unchanged")):
+        column.metric(CHANGE_BADGES[status], summary[status])
+
+    pairs = summary["changed"] + summary["unchanged"]
+    if pairs == 0:
+        st.warning("No clause of one matches a clause of the other; these may not be versions of one document.")
+
+    show_all = st.toggle("Show unchanged clauses", value=False, key="compare_show_all")
+    changes = [c for c in result["changes"] if show_all or c["status"] != "unchanged"]
+    if not changes:
+        st.success("The wording of every clause is the same.")
+
+    report = []
+    for change in result["changes"]:
+        figures = change.get("figures") or {}
+        report.append({
+            "Change": pretty_label(change["status"]),
+            "Earlier clause": change["old_title"] or "", "Later clause": change["new_title"] or "",
+            "Earlier wording": change["old_text"], "Later wording": change["new_text"],
+            "Figures removed": ", ".join(figures.get("removed", [])),
+            "Figures added": ", ".join(figures.get("added", [])),
+        })
+    st.download_button("📥 Export comparison (CSV)", pd.DataFrame(report).to_csv(index=False),
+                       f"comparison_{datetime.now().strftime('%Y%m%d')}.csv", "text/csv", key="export_compare")
+
+    for change in changes:
+        title = change["new_title"] or change["old_title"] or "Opening"
+        if change["status"] == "changed" and change["old_title"] not in (None, change["new_title"]):
+            title += f" (was {change['old_title']})"
+        with st.container(border=True):
+            st.markdown(f"**{CHANGE_BADGES[change['status']]} · {title}**")
+            figures = change.get("figures") or {}
+            if figures.get("removed") or figures.get("added"):
+                was = ", ".join(figures["removed"]) or "—"
+                now = ", ".join(figures["added"]) or "—"
+                st.markdown(f"Figures: `{was}` → `{now}`")
+            if change["status"] == "changed":
+                st.markdown(redline(change["segments"]), unsafe_allow_html=True)
+            else:
+                st.text(change["new_text"] or change["old_text"])
+
+
 def display_enhanced_query_result(result: Dict, include_suggestions: bool = True, highlight_entities: bool = True, entry_id: str = None):
     """Display enhanced query result with Phase 4 features."""
     
@@ -2150,6 +2242,7 @@ def main():
         PAGE_LIBRARY: show_files_management,
         PAGE_MATTERS: show_matters,
         PAGE_OBLIGATIONS: show_obligations,
+        PAGE_COMPARE: show_compare,
     }
     if st.session_state.get("user_info", {}).get("role") == "admin":
         pages["📊 Analytics Dashboard"] = show_analytics_dashboard
