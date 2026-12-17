@@ -1,0 +1,142 @@
+"""Clause-aware chunking, shared by the sentence-transformers and TF-IDF embedders."""
+
+import hashlib
+import re
+from datetime import datetime
+from typing import Dict, List
+
+
+class ClauseChunker:
+    """Splits a legal document clause by clause, then windows any long clause.
+
+    Subclasses set `chunk_size` and `chunk_overlap` (both in words).
+    """
+
+    chunk_size: int
+    chunk_overlap: int
+
+    # Tried in order; the first that finds at least two headings is used.
+    section_patterns = [
+        r'\n\s*(?:Section|Article|Chapter|Part)\s+\d+',
+        r'\n\s*\d+\.\s+',  # Numbered sections
+        r'\n\s*[A-Z]\.\s+',  # Lettered subsections
+        r'\n\s*\([a-z]\)\s+',  # Lettered paragraphs
+        r'\n\s*\(\d+\)\s+',  # Numbered paragraphs
+        r'\nWHEREAS,',  # Contract clauses
+        r'\nNOW THEREFORE,',
+        r'\nIN WITNESS WHEREOF,',
+    ]
+
+    def preprocess_legal_text(self, text: str) -> str:
+        """Preprocess legal text for better embedding quality."""
+        # Collapse runs of spaces but keep line breaks: the section patterns
+        # used for clause-aware chunking anchor on newlines.
+        text = re.sub(r'[ \t\r\f\v]+', ' ', text)
+        text = re.sub(r'\n\s*\n+', '\n\n', text)
+        
+        # Normalize legal citations
+        text = re.sub(r'\b(\d+)\s+U\.?S\.?\s+(\d+)', r'\1 U.S. \2', text)
+        text = re.sub(r'\b(\d+)\s+F\.?\s*(\d+)d?\s+(\d+)', r'\1 F.\2d \3', text)
+        
+        # Normalize contract language
+        text = re.sub(r'\bWHEREAS,?\s+', 'WHEREAS ', text)
+        text = re.sub(r'\bNOW\s+THEREFORE,?\s+', 'NOW THEREFORE ', text)
+        
+        # Remove page numbers and headers/footers
+        text = re.sub(r'\n\s*Page\s+\d+\s*\n', '\n', text)
+        text = re.sub(r'\n\s*-\s*\d+\s*-\s*\n', '\n', text)
+        
+        return text.strip()
+    
+    def chunk_legal_document(self, text: str, metadata: Dict = None) -> List[Dict]:
+        """
+        Chunk legal documents intelligently based on structure.
+        
+        Args:
+            text: Document text
+            metadata: Document metadata
+            
+        Returns:
+            List of chunks with metadata
+        """
+        text = self.preprocess_legal_text(text)
+        chunks = []
+        
+        # Try to split by legal sections first
+        section_splits = self._split_by_legal_sections(text)
+        
+        if len(section_splits) > 1:
+            # We found legal sections, process each
+            for i, section in enumerate(section_splits):
+                section_chunks = self._chunk_by_size(section, metadata, section_num=i)
+                chunks.extend(section_chunks)
+        else:
+            # No clear sections, use size-based chunking
+            chunks = self._chunk_by_size(text, metadata)
+        
+        return chunks
+    
+    def _split_by_legal_sections(self, text: str) -> List[str]:
+        """Split text by legal section patterns."""
+        # Try each pattern and use the one that gives best results
+        for pattern in self.section_patterns:
+            splits = re.split(pattern, text)
+            if len(splits) > 2:  # Found meaningful splits
+                # Rejoin the split markers with content
+                sections = []
+                matches = re.finditer(pattern, text)
+                match_positions = [(m.start(), m.group()) for m in matches]
+                
+                if match_positions:
+                    # Add first section (before first match)
+                    first_split = text[:match_positions[0][0]]
+                    if first_split.strip():
+                        sections.append(first_split.strip())
+                    
+                    # Add sections with their headers
+                    for i, (pos, header) in enumerate(match_positions):
+                        next_pos = match_positions[i + 1][0] if i + 1 < len(match_positions) else len(text)
+                        section_text = header + text[pos + len(header):next_pos]
+                        sections.append(section_text.strip())
+                    
+                    return sections
+        
+        return [text]  # No meaningful sections found
+    
+    def _chunk_by_size(self, text: str, metadata: Dict = None, section_num: int = None) -> List[Dict]:
+        """Chunk text by size with overlap."""
+        chunks = []
+        words = text.split()
+        
+        for i in range(0, len(words), self.chunk_size - self.chunk_overlap):
+            chunk_words = words[i:i + self.chunk_size]
+            chunk_text = ' '.join(chunk_words)
+            
+            # Create chunk metadata
+            chunk_metadata = (metadata or {}).copy()
+            chunk_metadata.update({
+                'chunk_index': len(chunks),
+                'chunk_size': len(chunk_words),
+                'char_count': len(chunk_text),
+                'created_at': datetime.utcnow().isoformat(),
+            })
+            
+            if section_num is not None:
+                chunk_metadata['section_num'] = section_num
+            
+            # Generate chunk ID
+            chunk_id = self._generate_chunk_id(chunk_text, chunk_metadata)
+            
+            chunks.append({
+                'id': chunk_id,
+                'text': chunk_text,
+                'metadata': chunk_metadata
+            })
+        
+        return chunks
+    
+    def _generate_chunk_id(self, text: str, metadata: Dict) -> str:
+        """Generate a unique ID for a chunk."""
+        # Create hash from text and key metadata
+        content = text[:100] + str(metadata.get('source', '')) + str(metadata.get('chunk_index', ''))
+        return hashlib.md5(content.encode()).hexdigest()
