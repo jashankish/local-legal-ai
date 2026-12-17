@@ -167,6 +167,10 @@ input[type="range"] { width: 100%; accent-color: var(--navy); }
 .cols { display: grid; gap: 1.6rem; grid-template-columns: 1fr 1fr; align-items: start; }
 .cols-3 { display: grid; gap: 1.2rem; grid-template-columns: repeat(3, 1fr); align-items: start; }
 .cols-wide { grid-template-columns: 2fr 1fr; }
+/* Grid items otherwise refuse to shrink below their widest content, such as a long <option>. */
+.cols > *, .cols-3 > * { min-width: 0; }
+/* WebKit lets a long selected option spill out of the box unless it is clipped. */
+label.field select { width: 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .cols-ask { grid-template-columns: 3fr 1fr; }
 
 /* ── Tables ──────────────────────────────────────────────────────────── */
