@@ -34,6 +34,8 @@
 - Questions find clauses the embedding model missed: keyword ranking is now
   combined with vector search.
 - Word files no longer lose tables, list numbers or tracked insertions.
+- Word files: text in page headers and footers and in footnotes and endnotes is now read
+  (headers first, notes at the end, labelled "Footnote 1:"). Upload such files again.
 - Running headers and page numbers no longer appear inside clauses.
 - `ARTICLE` / `4.1` contracts are read clause by clause; cross-references that
   wrap onto a new line no longer start a false clause.

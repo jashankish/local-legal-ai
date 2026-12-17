@@ -160,4 +160,55 @@ def extract_text(document) -> str:
     def block(element) -> str:
         return table(element) if element.tag == qn("w:tbl") else paragraph(element)
 
-    return "\n\n".join(filter(None, (block(b) for b in _blocks(document.element.body))))
+    body = "\n\n".join(filter(None, (block(b) for b in _blocks(document.element.body))))
+    notes = _notes(document, paragraph)
+    heads = _furniture(document, paragraph)
+    return "\n\n".join(filter(None, [heads, body, notes]))
+
+
+def _related(document, kinds: Tuple[str, ...]):
+    """Root elements of the parts of the given relationship kinds (headers, footers, notes)."""
+    seen = set()
+    for rel in document.part.rels.values():
+        if rel.is_external or not rel.reltype.rsplit("/", 1)[-1] in kinds:
+            continue
+        part = rel.target_part
+        if id(part) in seen:
+            continue
+        seen.add(id(part))
+        element = getattr(part, "element", None)
+        if element is None:
+            try:
+                from lxml import etree
+                element = etree.fromstring(part.blob)
+            except Exception:
+                continue
+        yield rel.reltype.rsplit("/", 1)[-1], element
+
+
+def _furniture(document, paragraph) -> str:
+    """Text in page headers and footers (a title, a party, "Confidential"), each distinct line once.
+
+    Page-number fields contribute no text of their own, so a footer that is only "Page N" adds nothing.
+    """
+    lines: List[str] = []
+    for _, element in _related(document, ("header", "footer")):
+        for block in _blocks(element):
+            text = " ".join(filter(None, (paragraph(p) for p in block.iter(qn("w:p")))))
+            if text and text not in lines and not text.isdigit():
+                lines.append(text)
+    return "\n".join(lines)
+
+
+def _notes(document, paragraph) -> str:
+    """Footnotes and endnotes, which often carry the exceptions and definitions a clause depends on."""
+    out: List[str] = []
+    for kind, element in _related(document, ("footnotes", "endnotes")):
+        label = "Footnote" if kind == "footnotes" else "Endnote"
+        for note in element:
+            if note.get(qn("w:type")) in ("separator", "continuationSeparator", "continuationNotice"):
+                continue
+            text = " ".join(filter(None, (paragraph(p) for p in note.iter(qn("w:p")))))
+            if text:
+                out.append(f"{label} {note.get(qn('w:id'))}: {text}")
+    return "\n".join(out)

@@ -77,3 +77,40 @@ def test_nested_list_labels_restart_under_each_parent():
         properties.get_or_add_numId().val = num_id
         properties.get_or_add_ilvl().val = level
     assert extract_text(document).split("\n\n") == ["1. One", "(a) alpha", "(b) beta", "2. Two", "(a) gamma"]
+
+
+def _add_notes(document, kind, notes):
+    """Attach a footnotes/endnotes part (python-docx cannot make one)."""
+    from docx.opc.packuri import PackURI
+    from docx.opc.part import Part
+    ns = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
+    body = '<w:{0} w:type="separator" w:id="-1"><w:p><w:r><w:separator/></w:r></w:p></w:{0}>'.format(kind[:-1])
+    for number, text in notes:
+        body += f'<w:{kind[:-1]} w:id="{number}"><w:p><w:r><w:t>{text}</w:t></w:r></w:p></w:{kind[:-1]}>'
+    xml = f'<w:{kind} xmlns:w="{ns}">{body}</w:{kind}>'.encode()
+    part = Part(PackURI(f"/word/{kind}.xml"),
+                f"application/vnd.openxmlformats-officedocument.wordprocessingml.{kind}+xml",
+                xml, document.part.package)
+    document.part.relate_to(part, f"http://schemas.openxmlformats.org/officeDocument/2006/relationships/{kind}")
+
+
+def test_headers_footers_and_footnotes_are_read():
+    document = Document()
+    document.sections[0].header.paragraphs[0].text = "MASTER SERVICES AGREEMENT - CONFIDENTIAL"
+    document.sections[0].footer.paragraphs[0].text = "12"
+    document.add_paragraph("The cap is $50,000.")
+    _add_notes(document, "footnotes", [(1, "Except for fraud, which is uncapped.")])
+    _add_notes(document, "endnotes", [(1, "Defined terms follow Schedule 2.")])
+    buffer = io.BytesIO()
+    document.save(buffer)
+    text = extract_text(Document(io.BytesIO(buffer.getvalue())))
+    parts = text.split("\n\n")
+    assert parts[0] == "MASTER SERVICES AGREEMENT - CONFIDENTIAL"
+    assert parts[1] == "The cap is $50,000."
+    assert "Footnote 1: Except for fraud, which is uncapped." in text
+    assert "Endnote 1: Defined terms follow Schedule 2." in text
+    assert "separator" not in text and "\n12" not in text and text.count("CONFIDENTIAL") == 1
+
+
+def test_a_document_without_headers_or_notes_is_unchanged():
+    assert "Footnote" not in extract_text(contract())
