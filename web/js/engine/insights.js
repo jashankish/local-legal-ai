@@ -6,22 +6,22 @@
 // tools/selftest.mjs checks this port against web/demo/entities.json, which the
 // Python extractor generated, so the two cannot drift apart silently.
 
-const ORG_SUFFIX = "(?:LLC|L\\.L\\.C\\.|Inc\\.?|Incorporated|Corporation|Corp\\.?|LLP|PLLC|Ltd\\.?|LP|Co\\.)";
+export const ORG_SUFFIX = "(?:LLC|L\\.L\\.C\\.|Inc\\.?|Incorporated|Corporation|Corp\\.?|LLP|PLLC|Ltd\\.?|LP|Co\\.)";
 const ORGANIZATION = new RegExp(`\\b((?:[A-Z][A-Za-z&'\\-]+\\s){1,5}${ORG_SUFFIX})(?=[\\s,.;)]|$)`, "g");
 const DEFINED_TERM = /\(\s*(?:the\s+)?["“]([A-Z][A-Za-z\s-]{1,40})["”]\s*\)/g;
-const MONEY = /\$\s?\d[\d,]*(?:\.\d{2})?(?:\s?(?:million|billion|thousand))?/gi;
-const DURATION = new RegExp(
+export const MONEY = /\$\s?\d[\d,]*(?:\.\d{2})?(?:\s?(?:million|billion|thousand))?/gi;
+export const DURATION = new RegExp(
   "\\b(?:[a-z-]+\\s)?\\(\\d+\\)\\s(?:business\\s|calendar\\s)?(?:day|week|month|year)s?\\b" +
   "|\\b\\d+\\s(?:business\\s|calendar\\s)?(?:day|week|month|year)s?\\b",
   "gi",
 );
-const PERCENT = /\b\d+(?:\.\d+)?\s?%|\b(?:[a-z-]+\s)?\(\d+(?:\.\d+)?%\)\s?percent|\b\d+(?:\.\d+)?\spercent\b/gi;
-const DATE = new RegExp(
+export const PERCENT = /\b\d+(?:\.\d+)?\s?%|\b(?:[a-z-]+\s)?\(\d+(?:\.\d+)?%\)\s?percent|\b\d+(?:\.\d+)?\spercent\b/gi;
+export const DATE = new RegExp(
   "\\b(?:January|February|March|April|May|June|July|August|September|October|November|December)" +
   "\\s\\d{1,2},\\s\\d{4}\\b|\\b\\d{1,2}/\\d{1,2}/\\d{4}\\b",
   "g",
 );
-const GOVERNING_LAW = /laws of the (State|Commonwealth) of ([A-Z][a-z]+(?:\s[A-Z][a-z]+)?)/g;
+export const GOVERNING_LAW = /laws of the (State|Commonwealth) of ([A-Z][a-z]+(?:\s[A-Z][a-z]+)?)/g;
 const CITATION = new RegExp(
   "\\b\\d+\\s+U\\.S\\.C\\.?\\s*§+\\s*\\d+[a-z]?\\b" +
   "|\\b\\d+\\s+C\\.?F\\.?R\\.?\\s+\\d+(?:\\.\\d+)?\\b" +

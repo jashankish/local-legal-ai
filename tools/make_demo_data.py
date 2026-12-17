@@ -32,7 +32,9 @@ sys.path.insert(0, ROOT)
 os.environ.setdefault("SECRET_KEY", "demo-data-generator-not-a-real-secret-key-0123456789")
 
 from rag.embedder import LegalDocumentEmbedder  # noqa: E402
+from rag.chunking import reassemble_sections  # noqa: E402
 from rag.legal_insights import extract_legal_entities  # noqa: E402
+from rag.obligations import extract as extract_obligations  # noqa: E402
 from scripts.seed_demo import MATTERS  # noqa: E402
 
 OUT_DIR = os.path.join(ROOT, "web", "demo")
@@ -107,6 +109,7 @@ def build_library(embedder):
                 "document_id": document_id,
                 "chunk_index": index,
                 "section": chunk["metadata"].get("section_title", ""),
+                "section_num": chunk["metadata"].get("section_num"),
                 "text": body,
             })
 
@@ -445,6 +448,17 @@ def build_integrations(documents):
     }
 
 
+def build_obligations(documents, passages):
+    """The product's own obligations table per document; the self-test holds the JS port to it."""
+    tables = {}
+    for document in documents:
+        own = [p for p in passages if p["document_id"] == document["id"]]
+        tables[document["id"]] = extract_obligations(reassemble_sections(
+            [p["id"] for p in own], [p["text"] for p in own],
+            [{"section_num": p["section_num"], "section_title": p["section"]} for p in own]))
+    return tables
+
+
 def build_entities(passages):
     """Pre-extract key terms per passage with the product's own extractor."""
     return {passage["id"]: extract_legal_entities(passage["text"]) for passage in passages}
@@ -471,11 +485,13 @@ def main():
     files = {
         "library.json": {
             "documents": documents,
-            "passages": passages, "matters": matters,
+            "passages": [{k: v for k, v in p.items() if k != "section_num"} for p in passages],
+                         "matters": matters,
             "stats": {"document_count": len(documents), "chunk_count": len(passages),
                       "name": "legal_documents", "status": "healthy"},
         },
         "entities.json": build_entities(passages),
+        "obligations.json": build_obligations(documents, passages),
         "analytics.json": build_analytics(documents, passages),
         "audit.json": build_audit(documents),
         "users.json": build_users(),

@@ -5,7 +5,8 @@
 //      (web/demo/entities.json is the Python extractor's own output);
 //   2. realistic questions retrieve the clause that actually answers them;
 //   3. the composed answer cites the passage it quoted;
-//   4. clause splitting reproduces the passage counts in the shipped library.
+//   4. clause splitting reproduces the passage counts in the shipped library;
+//   5. the obligations table matches the Python one row for row.
 //
 //   node tools/selftest.mjs
 
@@ -18,9 +19,15 @@ const WEB = join(ROOT, "web");
 
 const { buildIndex, search, composeAnswer } = await import(join(WEB, "js/engine/retrieval.js"));
 const { extractLegalEntities, suggestFollowUps } = await import(join(WEB, "js/engine/insights.js"));
+const { extractObligations, sectionsFromPassages } = await import(join(WEB, "js/engine/obligations.js"));
 const { splitIntoClauses, sectionTitle, searchablePassages } = await import(join(WEB, "js/api.js"));
 
 const readJson = async (name) => JSON.parse(await readFile(join(WEB, "demo", name), "utf8"));
+
+// Key order differs between the two languages; values must not.
+const canonical = (value) => JSON.stringify(value, (_, inner) => (
+  inner && typeof inner === "object" && !Array.isArray(inner)
+    ? Object.fromEntries(Object.entries(inner).sort()) : inner));
 
 let failures = 0;
 function check(name, condition, detail = "") {
@@ -51,6 +58,23 @@ console.log("\nKey-term extraction matches the Python extractor");
   }
   check(`all ${library.passages.length} shipped passages extract identically`,
     mismatched === 0, firstMismatch);
+}
+
+console.log("\nObligations match the Python extractor");
+{
+  const expected = await readJson("obligations.json");
+  for (const document of library.documents) {
+    const actual = extractObligations(sectionsFromPassages(
+      library.passages.filter((passage) => passage.document_id === document.id)));
+    const problem = ["obligations", "key_dates", "governing_law"].map((key) => {
+      const a = expected[document.id][key];
+      const b = actual[key];
+      const index = Array.from({ length: Math.max(a.length, b.length) })
+        .findIndex((_, i) => canonical(a[i]) !== canonical(b[i]));
+      return index < 0 ? "" : `${key}[${index}]\n          python: ${canonical(a[index])}\n          js:     ${canonical(b[index])}`;
+    }).find(Boolean);
+    check(`${document.filename}: ${expected[document.id].obligations.length} rows`, !problem, problem);
+  }
 }
 
 console.log("\nClause splitting reproduces the indexed passages");

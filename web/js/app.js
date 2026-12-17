@@ -29,6 +29,7 @@ const PAGES = [
   { id: "ask", label: "💬 Ask Documents" },
   { id: "library", label: "📁 Document Library" },
   { id: "matters", label: "🗂️ Matters" },
+  { id: "obligations", label: "📋 Obligations" },
   { id: "analytics", label: "📊 Analytics Dashboard", admin: true },
   { id: "audit", label: "🛡️ Audit Log", admin: true },
   { id: "users", label: "👥 Users", admin: true },
@@ -600,6 +601,70 @@ async function fileDocument(documentId, matterId) {
   await render();
 }
 
+const OBLIGATION_FILTERS = [["party", "Party"], ["type", "Type"], ["category", "Category"]];
+
+async function obligationsPage() {
+  const [{ documents }, { matters }] = await Promise.all([
+    state.client.listDocuments(),
+    state.client.listMatters(),
+  ]);
+  const heading = `<h1>📋 Obligations &amp; Key Dates</h1>
+    <p class="em">Duties, rights, figures and dates pulled from each clause, quoted as written.
+      An index for review — read the clause before relying on a row.</p>`;
+  if (!documents.length) return `${heading}<p class="caption">Upload a document first; its obligations appear here.</p>`;
+
+  const scopes = new Map([
+    ...matters.filter((m) => m.document_count).map((m) => [`matters/${m.matter_id}`, `Matter — ${matterLabel(m)}`]),
+    ...documents.map((d) => [`documents/${d.id}`, d.source || d.filename]),
+  ]);
+  if (!scopes.has(state.obligationScope)) state.obligationScope = scopes.keys().next().value;
+  const [scope, id] = state.obligationScope.split("/");
+  const result = await state.client.obligations(scope, id);
+  const rows = result.obligations;
+
+  state.obligationFilter = state.obligationFilter || {};
+  const options = (key) => [...new Set(rows.map((row) => row[key]).filter(Boolean))].sort();
+  for (const [key] of OBLIGATION_FILTERS) {
+    if (!options(key).includes(state.obligationFilter[key])) state.obligationFilter[key] = "";
+  }
+  const shown = rows.filter((row) => OBLIGATION_FILTERS.every(([key]) =>
+    !state.obligationFilter[key] || row[key] === state.obligationFilter[key]));
+  state.obligationRows = shown.map((row) => ({
+    Party: row.party || "—",
+    Type: row.type,
+    Category: row.category,
+    "What the clause says": row.text,
+    Figures: [...row.amounts, ...row.rates, ...row.periods, ...row.dates].join(", "),
+    Section: row.section || "",
+    Document: row.filename,
+    Confidence: prettyLabel(row.confidence),
+  }));
+
+  return `${heading}
+  <label class="field"><span>Show obligations for</span><select id="obligation-scope">${[...scopes].map(([value, label]) =>
+    `<option value="${escapeHtml(value)}"${value === state.obligationScope ? " selected" : ""}>${escapeHtml(label)}</option>`).join("")}</select></label>
+  ${metrics([
+    { label: "Rows", value: rows.length },
+    { label: "Key dates", value: result.key_dates.length },
+    { label: "Documents", value: new Set(rows.map((row) => row.document_id)).size },
+  ])}
+  <p><b>Governing law:</b> ${escapeHtml(result.governing_law.join(", ") || "not stated")}</p>
+  <div class="cols-3">${OBLIGATION_FILTERS.map(([key, label]) => `<label class="field"><span>${label}</span>
+    <select data-obligation-filter="${key}"><option value="">All</option>${options(key).map((value) =>
+      `<option${state.obligationFilter[key] === value ? " selected" : ""}>${escapeHtml(value)}</option>`).join("")}</select></label>`).join("")}</div>
+  <p class="caption">${shown.length} of ${rows.length} rows</p>
+  ${table(["Party", "Type", "Category", "What the clause says", "Figures", "Section", "Document"].map((header) =>
+    ({ header, value: (row) => row[header], wrap: header === "What the clause says" })),
+    state.obligationRows, { empty: "No obligations, figures or dates were recognised." })}
+  ${shown.length ? '<div class="btn-row"><button class="btn" data-action="export-obligations">📥 Export (CSV)</button></div>' : ""}
+  ${result.key_dates.length ? `<h3>📅 Key dates</h3>${table([
+    { header: "Date", value: (d) => d.date },
+    { header: "What it says", value: (d) => d.text, wrap: true },
+    { header: "Section", value: (d) => d.section || "" },
+    { header: "Document", value: (d) => d.filename },
+  ], result.key_dates)}` : ""}`;
+}
+
 async function analyticsPage() {
   const tabs = [
     ["usage", "📈 Usage Analytics"],
@@ -965,6 +1030,7 @@ const PAGE_BUILDERS = {
   ask: askPage,
   library: libraryPage,
   matters: mattersPage,
+  obligations: obligationsPage,
   analytics: analyticsPage,
   audit: auditPage,
   users: usersPage,
@@ -1246,6 +1312,9 @@ function wireGlobal() {
       downloadFile(`matter_${matter.reference}.csv`, toCsv(documents.map((row) => Object.fromEntries(
         matterDocumentColumns.map((column) => [column.header, column.value(row)])))), "text/csv");
     }
+    else if (action === "export-obligations") {
+      downloadFile(`obligations_${new Date().toISOString().slice(0, 10)}.csv`, toCsv(state.obligationRows), "text/csv");
+    }
     else if (action === "ask") await runQuery(document.getElementById("ask-input").value);
     else if (action === "clear-chat") { state.chat = []; await render(); }
     else if (action === "do-upload") await doUpload();
@@ -1300,6 +1369,11 @@ function wireGlobal() {
     else if (node.id === "matter-remove" && node.value) await fileDocument(node.value, null);
     else if (node.id === "library-matter") { state.libraryMatter = node.value; await render(); }
     else if (node.id === "ask-matter") state.askMatter = node.value;
+    else if (node.id === "obligation-scope") { state.obligationScope = node.value; await render(); }
+    else if (node.dataset.obligationFilter) {
+      state.obligationFilter[node.dataset.obligationFilter] = node.value;
+      await render();
+    }
     else if (node.id === "manage-user") { state.selectedUser = node.value; await render(); }
     else if (node.id === "audit-action") { state.auditAction = node.value; await render(); }
     else if (node.id === "audit-status") { state.auditStatus = node.value; await render(); }

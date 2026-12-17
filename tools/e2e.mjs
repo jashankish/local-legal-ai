@@ -153,6 +153,7 @@ const PAGES = [
   ["ask", "Ask Your Documents"],
   ["library", "Document Library"],
   ["matters", "Matters"],
+  ["obligations", "Obligations"],
   ["analytics", "Analytics Dashboard"],
   ["audit", "Audit Log"],
   ["users", "Users"],
@@ -291,6 +292,19 @@ await check("the matter workspace files a new document and rolls up its terms", 
   await page.waitForSelector("#matter-remove", { timeout: 15000 });
   const body = await text("#main");
   return body.includes("$27,500") ? null : "the filed document's amounts are not listed";
+});
+
+await check("the obligations table reads the sample lease correctly", async () => {
+  await page.click('button[data-nav="obligations"]');
+  await page.waitForSelector("#obligation-scope", { timeout: 15000 });
+  await page.selectOption("#obligation-scope", { label: "Commercial Lease — 410 Market Street" });
+  await page.waitForFunction(() => document.querySelector("#main tbody")?.textContent?.includes("$18,900"),
+    null, { timeout: 15000 });
+  await page.selectOption('[data-obligation-filter="type"]', "Prohibition");
+  await page.waitForFunction(() => document.querySelectorAll("#main table:first-of-type tbody tr").length > 0 &&
+    !document.querySelector("#main tbody").textContent.includes("$18,900"), null, { timeout: 15000 });
+  const body = await text("#main tbody");
+  return body.includes("may not assign") ? null : `filtered table reads: ${body.slice(0, 160)}`;
 });
 
 await check("the audit chain verifies", async () => {

@@ -9,6 +9,7 @@
 
 import { buildIndex, search, composeAnswer } from "./engine/retrieval.js";
 import { extractLegalEntities, suggestFollowUps } from "./engine/insights.js";
+import { extractObligations, sectionsFromPassages } from "./engine/obligations.js";
 
 const DEMO_FILES = ["library", "analytics", "audit", "users", "integrations", "questions"];
 
@@ -119,6 +120,26 @@ class DemoClient {
       .slice(0, 20)
       .map((event) => ({ question: event.details.question, username: event.username, timestamp: event.timestamp }));
     return { matter, documents, key_terms: extractLegalEntities(text), recent_questions };
+  }
+
+  /** Obligations across documents, each row naming where it came from. */
+  obligationsOf(documents) {
+    const combined = { obligations: [], key_dates: [], governing_law: [] };
+    for (const document of documents) {
+      const found = extractObligations(sectionsFromPassages(
+        this.passages.filter((passage) => passage.document_id === document.id)));
+      const source = { document_id: document.id, filename: document.filename };
+      combined.obligations.push(...found.obligations.map((row) => ({ ...row, ...source })));
+      combined.key_dates.push(...found.key_dates.map((row) => ({ ...row, ...source })));
+      combined.governing_law.push(...found.governing_law.filter((law) => !combined.governing_law.includes(law)));
+    }
+    combined.key_dates.sort((a, b) => a.date.localeCompare(b.date));
+    return combined;
+  }
+
+  async obligations(scope, id) {
+    const documents = this.documents.filter((d) => (scope === "matters" ? d.matter_id === id : d.id === id));
+    return this.obligationsOf(documents);
   }
 
   async createMatter({ name, client, reference, notes }) {
@@ -473,6 +494,7 @@ class LiveClient {
   documentStats() { return this.request("/documents/stats"); }
   deleteDocument(id) { return this.request(`/documents/${id}`, { method: "DELETE" }); }
 
+  obligations(scope, id) { return this.request(`/${scope}/${id}/obligations`); }
   listMatters() { return this.request("/matters"); }
   getMatter(id) { return this.request(`/matters/${id}`); }
   createMatter(body) { return this.request("/matters", { method: "POST", json: body }); }
