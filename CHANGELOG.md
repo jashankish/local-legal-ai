@@ -25,6 +25,11 @@
 - Backup, verify and restore (`scripts/backup.py`); optional analytics retention
   (`ANALYTICS_RETENTION_DAYS`).
 
+### Security
+- Document and model text can no longer make the app load outside addresses
+  (images or links written in Markdown).
+- CSV exports can't carry spreadsheet formulas from document text.
+
 ### Fixed
 - Word files no longer lose tables, list numbers or tracked insertions.
 - Running headers and page numbers no longer appear inside clauses.

@@ -136,8 +136,11 @@ function downloadFile(name, content, type) {
 function toCsv(rows) {
   if (!rows.length) return "";
   const headers = Object.keys(rows[0]);
+  // A spreadsheet would run a cell starting with these as a formula, and the
+  // text here comes from documents; see security/csv_safe.py.
   const cell = (value) => {
-    const text = String(value ?? "");
+    let text = String(value ?? "");
+    if (typeof value === "string" && /^[=+\-@\t\r]/.test(text) && Number.isNaN(Number(text))) text = `'${text}`;
     return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
   };
   return [headers.join(","), ...rows.map((row) => headers.map((key) => cell(row[key])).join(","))].join("\n");

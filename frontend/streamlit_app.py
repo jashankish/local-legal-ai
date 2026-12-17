@@ -22,6 +22,12 @@ import plotly.express as px
 import plotly.graph_objects as go
 from typing import Optional, Dict, Any, List
 import os
+import sys
+
+# `streamlit run` only puts this folder on the path; shared helpers live above it.
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from security import csv_safe
 
 # Configure Streamlit page
 st.set_page_config(
@@ -757,7 +763,7 @@ def show_files_management():
             "Uploaded by": d.get("uploaded_by"),
             "Uploaded": str(d.get("upload_date", ""))[:19].replace("T", " "),
             "Matter": references.get(d.get("matter_id"), ""),
-        } for d in register]).to_csv(index=False)
+        } for d in register]).pipe(csv_of)
         st.download_button("📥 Export document register (CSV)", register_csv,
                            f"document_register_{datetime.now().strftime('%Y%m%d')}.csv", "text/csv",
                            help="Every document in the library with its metadata — for file reviews and audits.")
@@ -1698,7 +1704,7 @@ def show_matter_workspace(matters: List[Dict], library: List[Dict], is_admin: bo
             "Uploaded by": d.get("uploaded_by"), "Uploaded": str(d.get("upload_date", ""))[:10],
         } for d in documents])
         st.dataframe(table, width="stretch", hide_index=True)
-        st.download_button("📥 Export matter report (CSV)", table.to_csv(index=False),
+        st.download_button("📥 Export matter report (CSV)", csv_of(table),
                            f"matter_{matter['reference']}_{datetime.now().strftime('%Y%m%d')}.csv",
                            "text/csv", key="export_matter")
     else:
@@ -1819,7 +1825,7 @@ def show_obligations():
         st.dataframe(table, width="stretch", hide_index=True, height=min(640, 38 + 35 * len(shown)),
                      column_config={"Party": st.column_config.TextColumn(width="medium"),
                                     "What the clause says": st.column_config.TextColumn(width="large")})
-        st.download_button("📥 Export (CSV)", table.to_csv(index=False),
+        st.download_button("📥 Export (CSV)", csv_of(table),
                            f"obligations_{datetime.now().strftime('%Y%m%d')}.csv", "text/csv",
                            key="export_obligations")
 
@@ -1840,6 +1846,11 @@ def show_obligations():
 
 
 CHANGE_BADGES = {"changed": "✏️ Changed", "added": "➕ Added", "removed": "➖ Removed", "unchanged": "Unchanged"}
+
+
+def csv_of(table: pd.DataFrame) -> str:
+    """A table as CSV that a spreadsheet won't run as formulas."""
+    return table.apply(lambda column: column.map(csv_safe.cell)).to_csv(index=False)
 
 
 def redline(segments: List[Dict[str, str]]) -> str:
@@ -1916,7 +1927,7 @@ def show_compare():
             "Figures removed": ", ".join(figures.get("removed", [])),
             "Figures added": ", ".join(figures.get("added", [])),
         })
-    st.download_button("📥 Export comparison (CSV)", pd.DataFrame(report).to_csv(index=False),
+    st.download_button("📥 Export comparison (CSV)", csv_of(pd.DataFrame(report)),
                        f"comparison_{datetime.now().strftime('%Y%m%d')}.csv", "text/csv", key="export_compare")
 
     for change in changes:

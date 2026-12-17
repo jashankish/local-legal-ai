@@ -18,6 +18,8 @@ import threading
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Tuple
 
+from security import csv_safe
+
 logger = logging.getLogger(__name__)
 
 GENESIS_HASH = "0" * 64
@@ -189,7 +191,7 @@ class AuditLogger:
         for event in reversed(result["events"]):
             event = dict(event)
             event["details"] = json.dumps(event["details"]) if event["details"] else ""
-            writer.writerow(event)
+            writer.writerow({key: csv_safe.cell(value) for key, value in event.items()})
         return buffer.getvalue()
 
 
