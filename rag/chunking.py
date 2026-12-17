@@ -13,8 +13,12 @@ _PLAIN_NUMBERED = re.compile(r"\s*(\d+(?:\.\d+)*)\.\s+([A-Z][^.:;\n]{1,60}?)\s*(
 # "4.1 Fees." - a dotted sub-clause number needs no full stop after it.
 _SUB_NUMBERED = re.compile(r"\s*(\d+(?:\.\d+)+)\.?\s+(?=[\"“A-Z])(?:([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$))?")
 _KEYWORDS = r"(?:Section|SECTION|Article|ARTICLE|Chapter|CHAPTER|Part|PART)\s+(?:\d+|[IVXL]+\b)"
+# What follows a heading's number: punctuation, the end of the line or a capitalised title.
+# "Section 4 of the Manual" that wrapped onto a new line is a cross-reference, not a heading.
+_HEADING_FOLLOWS = r'(?=[ \t]*(?:[.:\-–—]|\n|$)|[ \t]+["“(A-Z])'
 # Where clauses start: a keyword heading, or a dotted number followed by a capital or a quote.
-CLAUSE_BOUNDARY = rf'\n\s*(?:{_KEYWORDS}|\d+\.\d+(?:\.\d+)*\.?(?=\s+["“A-Z]))'
+CLAUSE_BOUNDARY = (rf'\n\s*(?:{_KEYWORDS}{_HEADING_FOLLOWS}|'
+                   r'\d+\.\d+(?:\.\d+)*\.?(?=\s+["“A-Z])(?!\s+(?:Million|Billion|Thousand|Percent)\b))')
 # A heading with nothing under it, such as "ARTICLE III - FEES AND PAYMENT".
 _BARE_HEADING = re.compile(rf"\s*{_KEYWORDS}[^\n.;]{{0,80}}$")
 

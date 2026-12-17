@@ -2,7 +2,11 @@
 // tools/selftest.mjs.
 
 const KEYWORDS = "(?:Section|SECTION|Article|ARTICLE|Chapter|CHAPTER|Part|PART)\\s+(?:\\d+|[IVXL]+\\b)";
-const BOUNDARY = `\\n\\s*(?:${KEYWORDS}|\\d+\\.\\d+(?:\\.\\d+)*\\.?(?=\\s+["“A-Z]))`;
+// What follows a heading's number: punctuation, the end of the line or a capitalised
+// title. "Section 4 of the Manual" wrapped onto a new line is a cross-reference.
+const HEADING_FOLLOWS = String.raw`(?=[ \t]*(?:[.:\-–—]|\n|$)|[ \t]+["“(A-Z])`;
+const BOUNDARY = String.raw`\n\s*(?:${KEYWORDS}${HEADING_FOLLOWS}|`
+  + String.raw`\d+\.\d+(?:\.\d+)*\.?(?=\s+["“A-Z])(?!\s+(?:Million|Billion|Thousand|Percent)\b))`;
 const BARE_HEADING = new RegExp(`^\\s*${KEYWORDS}[^\\n.;]{0,80}$`);
 const SUB_NUMBERED = /^\s*(\d+(?:\.\d+)+)\.?\s+(?=["“A-Z])(?:([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$))?/;
 const NUMBERED = /^\s*(Section|Article|Chapter|Part|Clause)\s+(\d+(?:\.\d+)*|[IVXL]+)\b(?:\s*[.:\-–—]?\s*([A-Z][^.:\n]{1,60}?)\s*(?=[.:]|\n|$))?/i;

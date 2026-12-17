@@ -39,3 +39,18 @@ def test_headings_in_other_styles():
     assert section_heading("ARTICLE III — FEES AND PAYMENT") == "Article III. FEES AND PAYMENT"
     assert section_heading("7. Limitation of Liability. Neither party...") == "7. Limitation of Liability"
     assert section_heading("12.5 percent of revenue is retained.") is None
+
+
+def test_wrapped_cross_references_do_not_start_clauses():
+    wrapped = ("MASTER SUPPLY AGREEMENT\n\n"
+               "Section 1. Orders. Supplier shall fill each order in accordance with\n"
+               "Section 4 of the Quality Manual, unless cancelled as described in\n"
+               "Section 2 below.\n\n"
+               "Section 2. Cancellation. The fee is set out in\n"
+               "Article 3 and is payable at a rate not exceeding\n"
+               "2.5 Million dollars, as adjusted under clause\n"
+               "4.1 hereof.\n\n"
+               "Section 3. Fees. Buyer shall pay $500.")
+    chunks = Chunker().chunk_legal_document(wrapped, {})
+    assert [c["metadata"].get("section_title") for c in chunks] == [
+        None, "Section 1. Orders", "Section 2. Cancellation", "Section 3. Fees"]
