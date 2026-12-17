@@ -18,7 +18,7 @@ _ROLES = (
     "Recipient|Discloser|Receiving Party|Disclosing Party"
 )
 _PARTY = re.compile(
-    rf"\b(?:{_ROLES})\b"
+    rf"\b(?:{_ROLES}|{_ROLES.upper()})\b"
     r"|\b(?i:either|each|neither|the other|the receiving|the disclosing|both) (?i:party|parties)\b"
     r"|\b(?i:the parties)\b"
     rf"|\b(?:[A-Z][A-Za-z&'\-]+\s){{1,5}}{ORG_SUFFIX}"
@@ -28,7 +28,7 @@ _PARTY = re.compile(
 # the one listed first wins.
 _MODALS = [
     ("Prohibition", r"\b(?:shall|may|must|will) not\b|\bneither party\b.*?\b(?:shall|may|will)\b"
-                    r"|\bin no event (?:shall|will) (?:\w+ ){1,2}(?:party|parties)\b"),
+                    rf"|\bin no event (?:shall|will) (?:(?:\w+ ){{1,2}}(?:party|parties)|{_ROLES})\b"),
     ("Right", r"\b(?:shall|will) (?:receive|be entitled)\b"),  # something owed to them, not by them
     ("Obligation", r"\b(?:shall|must|(?<!at )(?<!at-)will|agrees to|covenants to|undertakes to)\b"
                    r"|\b(?:is|are) (?:required to|responsible for|obligated to|due)\b"),
@@ -62,8 +62,15 @@ def split_sentences(text: str) -> List[str]:
     return sentences
 
 
+# "ARTICLE V - LIMITATION OF LIABILITY" sitting in front of its first sub-clause.
+_ARTICLE_LEAD = re.compile(
+    r"^\s*(?:Section|SECTION|Article|ARTICLE|Chapter|CHAPTER|Part|PART)\s+(?:\d+|[IVXL]+)\b"
+    r"[\s.:\-–—]*(?:[A-Za-z&,'/]+\s+){0,8}?(?=\d+\.\d+)")
+
+
 def _without_heading(text: str, title: Optional[str]) -> str:
     """Drop "Section 8. Early Termination." from the front of its own clause."""
+    text = _ARTICLE_LEAD.sub("", text, count=1)
     if not title:
         return text
     pattern = r"\s*" + r"[\s.:\-–—]*".join(re.escape(w) for w in re.findall(r"\w+", title)) + r"\s*[.:]?\s*"
@@ -75,7 +82,7 @@ def _values(pattern: re.Pattern, sentence: str) -> List[str]:
 
 
 def _iso_date(value: str) -> Optional[str]:
-    for layout in ("%B %d, %Y", "%m/%d/%Y"):
+    for layout in ("%B %d, %Y", "%d %B %Y", "%Y-%m-%d", "%m/%d/%Y"):
         try:
             return datetime.strptime(value, layout).date().isoformat()
         except ValueError:
@@ -106,6 +113,8 @@ def _party(subject: str) -> Optional[str]:
     if not matches:
         return None
     name = matches[-1].group(0)
+    if name.isupper():
+        name = name.title()
     return name[0].upper() + name[1:]
 
 

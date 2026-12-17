@@ -1,0 +1,33 @@
+SOFTWARE LICENSE AGREEMENT
+
+This Software License Agreement is entered into as of 3 March 2027 by and between Northwind Systems, Inc., a Delaware corporation ("Licensor"), and Cobalt Health LLC ("Licensee").
+
+ARTICLE I — DEFINITIONS
+
+1.1 "Software" means the computer programs identified in Exhibit A.
+1.2 "Confidential Information" means any non-public information.
+
+ARTICLE II — GRANT OF LICENSE
+
+2.1 Grant. Licensor hereby grants to Licensee a non-exclusive license to use the Software.
+2.2 Restrictions. Licensee shall not, and shall not permit any third party to: (a) reverse engineer the Software; or (b) sublicense it.
+
+ARTICLE III — FEES AND PAYMENT
+
+3.1 License Fee. Licensee agrees to pay Licensor an annual fee of US $120,000.00, payable
+within 45 days of invoice. Late amounts accrue interest at the rate of 1.5% per month.
+3.2 Taxes. Licensee is responsible for all sales taxes.
+
+ARTICLE IV — TERM AND TERMINATION
+
+4.1 Term. This Agreement commences on the Effective Date and continues for three years, expiring on 2030-03-02.
+4.2 Termination for Cause. Either party may terminate this Agreement if the other party materially breaches it and fails to cure within 30 days.
+4.3 Effect. Upon termination, Licensee must destroy all copies of the Software no later than ten (10) business days thereafter.
+
+ARTICLE V — LIMITATION OF LIABILITY
+
+5.1 IN NO EVENT WILL LICENSOR BE LIABLE FOR ANY INDIRECT DAMAGES. Licensor's aggregate liability shall not exceed the fees paid in the twelve (12) months preceding the claim.
+
+ARTICLE VI — MISCELLANEOUS
+
+6.1 This Agreement is governed by the laws of the State of New York, without regard to conflicts of law principles.

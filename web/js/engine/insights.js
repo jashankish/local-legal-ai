@@ -16,11 +16,10 @@ export const DURATION = new RegExp(
   "gi",
 );
 export const PERCENT = /\b\d+(?:\.\d+)?\s?%|\b(?:[a-z-]+\s)?\(\d+(?:\.\d+)?%\)\s?percent|\b\d+(?:\.\d+)?\spercent\b/gi;
+const MONTH = "(?:January|February|March|April|May|June|July|August|September|October|November|December)";
 export const DATE = new RegExp(
-  "\\b(?:January|February|March|April|May|June|July|August|September|October|November|December)" +
-  "\\s\\d{1,2},\\s\\d{4}\\b|\\b\\d{1,2}/\\d{1,2}/\\d{4}\\b",
-  "g",
-);
+  `\\b${MONTH}\\s\\d{1,2},\\s\\d{4}\\b|\\b\\d{1,2}\\s${MONTH}\\s\\d{4}\\b`
+  + "|\\b\\d{4}-\\d{2}-\\d{2}\\b|\\b\\d{1,2}/\\d{1,2}/\\d{4}\\b", "g");
 export const GOVERNING_LAW = /laws of the (State|Commonwealth) of ([A-Z][a-z]+(?:\s[A-Z][a-z]+)?)/g;
 const CITATION = new RegExp(
   "\\b\\d+\\s+U\\.S\\.C\\.?\\s*§+\\s*\\d+[a-z]?\\b" +

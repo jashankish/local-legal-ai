@@ -79,6 +79,20 @@ console.log("\nObligations match the Python extractor");
   }
 }
 
+console.log("\nA contract headed ARTICLE / 4.1 reads the same as in Python");
+{
+  const { text, headings, sections, obligations } = await readJson("clauses.json");
+  const clauses = splitIntoClauses(text);
+  const words = (value) => value.split(/\s+/).filter(Boolean).join(" ");
+  check("the same clauses", canonical(clauses.map(words)) === canonical(sections.map((s) => s.text)),
+    `python ${sections.length}, js ${clauses.length}`);
+  check("cited by the same headings", canonical(clauses.map(sectionTitle)) === canonical(headings),
+    `python ${canonical(headings)}\n          js     ${canonical(clauses.map(sectionTitle))}`);
+  const actual = extractObligations(sections);
+  check("with the same obligations, dates and governing law", canonical(actual) === canonical(obligations),
+    `python ${canonical(obligations).slice(0, 600)}\n          js     ${canonical(actual).slice(0, 600)}`);
+}
+
 console.log("\nCalendar export matches the Python one");
 {
   const { entries, expected } = await readJson("calendar.json");

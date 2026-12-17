@@ -13,7 +13,7 @@ const ROLES =
 // "either" -> "[Ee][Ii]...": only parts of the party pattern ignore case.
 const anyCase = (words) => words.replace(/[a-z]/g, (c) => `[${c.toUpperCase()}${c}]`);
 const PARTY = new RegExp(
-  `\\b(?:${ROLES})\\b` +
+  `\\b(?:${ROLES}|${ROLES.toUpperCase()})\\b` +
   `|\\b(?:${anyCase("either|each|neither|the other|the receiving|the disclosing|both")}) (?:${anyCase("party|parties")})\\b` +
   `|\\b${anyCase("the parties")}\\b` +
   `|\\b(?:[A-Z][A-Za-z&'\\-]+\\s){1,5}${ORG_SUFFIX}`,
@@ -21,7 +21,8 @@ const PARTY = new RegExp(
 );
 
 const MODALS = [
-  ["Prohibition", /\b(?:shall|may|must|will) not\b|\bneither party\b.*?\b(?:shall|may|will)\b|\bin no event (?:shall|will) (?:\w+ ){1,2}(?:party|parties)\b/i],
+  ["Prohibition", new RegExp(String.raw`\b(?:shall|may|must|will) not\b|\bneither party\b.*?\b(?:shall|may|will)\b`
+    + String.raw`|\bin no event (?:shall|will) (?:(?:\w+ ){1,2}(?:party|parties)|${ROLES})\b`, "i")],
   ["Right", /\b(?:shall|will) (?:receive|be entitled)\b/i],
   ["Obligation", /\b(?:shall|must|(?<!at )(?<!at-)will|agrees to|covenants to|undertakes to)\b|\b(?:is|are) (?:required to|responsible for|obligated to|due)\b/i],
   ["Right", /\bmay\b|\b(?:is|are) (?:entitled to|eligible for)\b/i],
@@ -51,7 +52,11 @@ export function splitSentences(text) {
   return sentences;
 }
 
-export function withoutHeading(text, title) {
+// "ARTICLE V - LIMITATION OF LIABILITY" sitting in front of its first sub-clause.
+const ARTICLE_LEAD = /^\s*(?:Section|SECTION|Article|ARTICLE|Chapter|CHAPTER|Part|PART)\s+(?:\d+|[IVXL]+)\b[\s.:\-–—]*(?:[A-Za-z&,'/]+\s+){0,8}?(?=\d+\.\d+)/;
+
+export function withoutHeading(clause, title) {
+  const text = clause.replace(ARTICLE_LEAD, "");
   if (!title) return text;
   const words = (title.match(/\w+/g) || []).join("[\\s.:\\-–—]*");
   return text.replace(new RegExp(`^\\s*${words}\\s*[.:]?\\s*`, "i"), "");
@@ -64,17 +69,19 @@ const MONTHS = ["january", "february", "march", "april", "may", "june", "july", 
   "september", "october", "november", "december"];
 
 function isoDate(value) {
-  let parts = value.match(/^([A-Za-z]+) (\d{1,2}), (\d{4})$/);
   let month; let day; let year;
+  let parts = value.match(/^([A-Za-z]+) (\d{1,2}), (\d{4})$/);
   if (parts) [month, day, year] = [MONTHS.indexOf(parts[1].toLowerCase()) + 1, +parts[2], +parts[3]];
-  else {
-    parts = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-    if (!parts) return null;
+  else if ((parts = value.match(/^(\d{1,2}) ([A-Za-z]+) (\d{4})$/))) {
+    [day, month, year] = [+parts[1], MONTHS.indexOf(parts[2].toLowerCase()) + 1, +parts[3]];
+  } else if ((parts = value.match(/^(\d{4})-(\d{2})-(\d{2})$/))) {
+    [year, month, day] = [+parts[1], +parts[2], +parts[3]];
+  } else if ((parts = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/))) {
     [month, day, year] = [+parts[1], +parts[2], +parts[3]];
-  }
+  } else return null;
   const date = new Date(Date.UTC(year, month - 1, day));
-  if (month < 1 || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
-  return date.toISOString().slice(0, 10);
+  const valid = month > 0 && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+  return valid ? date.toISOString().slice(0, 10) : null;
 }
 
 /** The earliest modal decides the kind; a tie goes to the one listed first. */
@@ -93,6 +100,9 @@ function partyOf(subject) {
   const matches = [...subject.matchAll(PARTY)];
   if (!matches.length) return null;
   const name = matches[matches.length - 1][0];
+  if (name === name.toUpperCase()) {
+    return name.toLowerCase().replace(/\b[a-z]/g, (letter) => letter.toUpperCase());
+  }
   return name[0].toUpperCase() + name.slice(1);
 }
 

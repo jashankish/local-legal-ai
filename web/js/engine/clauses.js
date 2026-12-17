@@ -1,0 +1,71 @@
+// Splitting a document into clauses: a port of rag/chunking.py, held to it by
+// tools/selftest.mjs.
+
+const KEYWORDS = "(?:Section|SECTION|Article|ARTICLE|Chapter|CHAPTER|Part|PART)\\s+(?:\\d+|[IVXL]+\\b)";
+const BOUNDARY = `\\n\\s*(?:${KEYWORDS}|\\d+\\.\\d+(?:\\.\\d+)*\\.?(?=\\s+["“A-Z]))`;
+const BARE_HEADING = new RegExp(`^\\s*${KEYWORDS}[^\\n.;]{0,80}$`);
+const SUB_NUMBERED = /^\s*(\d+(?:\.\d+)+)\.?\s+(?=["“A-Z])(?:([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$))?/;
+const NUMBERED = /^\s*(Section|Article|Chapter|Part|Clause)\s+(\d+(?:\.\d+)*|[IVXL]+)\b(?:\s*[.:\-–—]?\s*([A-Z][^.:\n]{1,60}?)\s*(?=[.:]|\n|$))?/i;
+const PLAIN_NUMBERED = /^\s*(\d+(?:\.\d+)*)\.\s+([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$)/;
+const MINOR = new Set(["a", "an", "and", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with"]);
+
+function isTitle(words) {
+  const parts = words.match(/[A-Za-z]+/g) || [];
+  return parts.length > 0 && parts.length <= 8
+    && parts.every((word) => word[0] === word[0].toUpperCase() || MINOR.has(word));
+}
+
+/** The heading a clause opens with, as a citation would name it, or "". */
+export function sectionTitle(text) {
+  let section = text.trimStart();
+  const newline = section.indexOf("\n");
+  if (newline > 0 && BARE_HEADING.test(section.slice(0, newline)) && SUB_NUMBERED.test(section.slice(newline + 1))) {
+    section = section.slice(newline + 1);
+  }
+  let match = SUB_NUMBERED.exec(section);
+  if (match) return match[2] && isTitle(match[2]) ? `${match[1]} ${match[2]}` : match[1];
+  match = NUMBERED.exec(section);
+  if (match) {
+    const [, kind, number, title] = match;
+    const label = `${kind[0].toUpperCase()}${kind.slice(1).toLowerCase()} ${number.toUpperCase()}`;
+    return title && isTitle(title) ? `${label}. ${title}` : label;
+  }
+  match = PLAIN_NUMBERED.exec(section);
+  if (match && isTitle(match[2])) return `${match[1]}. ${match[2]}`;
+  if (section.startsWith("WHEREAS")) return "Recitals";
+  return section.startsWith("IN WITNESS WHEREOF") ? "Signatures" : "";
+}
+
+/** Split text clause by clause. */
+export function splitIntoClauses(text) {
+  const clean = text.replace(/[ \t\r\f\v]+/g, " ").replace(/\n\s*\n+/g, "\n\n").trim();
+  const positions = [...clean.matchAll(new RegExp(BOUNDARY, "g"))].map((match) => match.index);
+
+  if (positions.length < 2) {
+    // No clause structure: fall back to paragraphs, then to the whole text.
+    const paragraphs = clean.split(/\n{2,}/).map((part) => part.trim()).filter(Boolean);
+    return paragraphs.length ? paragraphs : [clean];
+  }
+
+  const sections = [];
+  const preamble = clean.slice(0, positions[0]).trim();
+  if (preamble) sections.push(preamble);
+  positions.forEach((start, index) => {
+    const end = index + 1 < positions.length ? positions[index + 1] : clean.length;
+    const body = clean.slice(start, end).trim();
+    if (body) sections.push(body);
+  });
+
+  // A heading with no text of its own belongs to the clause it introduces.
+  const joined = [];
+  let pending = "";
+  for (const section of sections) {
+    if (BARE_HEADING.test(section)) pending += `${section}\n`;
+    else {
+      joined.push(pending + section);
+      pending = "";
+    }
+  }
+  if (pending) joined.push(pending.trim());
+  return joined;
+}

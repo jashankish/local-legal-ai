@@ -33,6 +33,7 @@ os.environ.setdefault("SECRET_KEY", "demo-data-generator-not-a-real-secret-key-0
 
 from rag.embedder import LegalDocumentEmbedder  # noqa: E402
 from rag.chunking import reassemble_sections  # noqa: E402
+from rag.chunking import CLAUSE_BOUNDARY  # noqa: E402
 from rag.compare import compare as compare_sections  # noqa: E402
 from rag.ics import to_ics  # noqa: E402
 from rag.legal_insights import extract_legal_entities  # noqa: E402
@@ -471,6 +472,20 @@ def build_calendar(documents, tables):
     return {"entries": entries, "expected": to_ics(entries, "Key dates", datetime(2026, 1, 2, 3, 4, 5))}
 
 
+def build_clauses(embedder):
+    """A contract in another house style (ARTICLE / 4.1), as the product reads it.
+
+    tools/selftest.mjs holds the browser's clause splitting and obligations to this.
+    """
+    with open(os.path.join(ROOT, "tests", "fixtures", "license_agreement.txt"), encoding="utf-8") as handle:
+        text = handle.read()
+    chunks = embedder.chunk_legal_document(text, {})
+    sections = reassemble_sections(
+        [f"{i:04d}" for i in range(len(chunks))], [c["text"] for c in chunks], [c["metadata"] for c in chunks])
+    return {"text": text, "headings": [c["metadata"].get("section_title") or "" for c in chunks],
+            "sections": sections, "obligations": extract_obligations(sections)}
+
+
 def build_compare(embedder, documents, passages):
     """A revised draft of the sample lease for the Compare page.
 
@@ -508,7 +523,7 @@ def main():
     embedder.chunk_size = 512
     embedder.chunk_overlap = 50
     embedder.section_patterns = [
-        r'\n\s*(?:Section|Article|Chapter|Part)\s+\d+',
+        CLAUSE_BOUNDARY,
         r'\n\s*\d+\.\s+',
         r'\n\s*\([a-z]\)\s+',
         r'\n\s*[A-Z][A-Z\s]{10,}\n',
@@ -528,6 +543,7 @@ def main():
         "entities.json": build_entities(passages),
         "obligations.json": tables,
         "calendar.json": build_calendar(documents, tables),
+        "clauses.json": build_clauses(embedder),
         "compare.json": build_compare(embedder, documents, passages),
         "analytics.json": build_analytics(documents, passages),
         "audit.json": build_audit(documents),

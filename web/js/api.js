@@ -11,6 +11,7 @@ import { buildIndex, search, composeAnswer } from "./engine/retrieval.js";
 import { extractLegalEntities, suggestFollowUps } from "./engine/insights.js";
 import { extractObligations, sectionsFromPassages } from "./engine/obligations.js";
 import { compareSections } from "./engine/compare.js";
+import { sectionTitle, splitIntoClauses } from "./engine/clauses.js";
 
 const DEMO_FILES = ["library", "analytics", "audit", "users", "integrations", "questions", "compare"];
 
@@ -615,38 +616,6 @@ export function searchablePassages(documents, passages) {
   });
 }
 
-/** Split text clause by clause, the way rag/embedder.py does for these documents. */
-export function splitIntoClauses(text) {
-  const clean = text.replace(/[ \t\r\f\v]+/g, " ").replace(/\n\s*\n+/g, "\n\n").trim();
-  const pattern = /\n\s*(?:Section|Article|Chapter|Part)\s+\d+/g;
-  const positions = [];
-  let match;
-  while ((match = pattern.exec(clean)) !== null) positions.push(match.index);
-
-  if (positions.length < 2) {
-    // No clause structure: fall back to paragraphs, then to the whole text.
-    const paragraphs = clean.split(/\n{2,}/).map((part) => part.trim()).filter(Boolean);
-    return paragraphs.length ? paragraphs : [clean];
-  }
-
-  const sections = [];
-  const preamble = clean.slice(0, positions[0]).trim();
-  if (preamble) sections.push(preamble);
-  positions.forEach((start, index) => {
-    const end = index + 1 < positions.length ? positions[index + 1] : clean.length;
-    const body = clean.slice(start, end).trim();
-    if (body) sections.push(body);
-  });
-  return sections;
-}
-
-export function sectionTitle(text) {
-  const full = text.match(/^\s*(Section|Article)\s+(\d+)\.\s*([A-Z][A-Za-z ,'&/-]{2,60}?)\./);
-  if (full) return `${full[1]} ${full[2]}. ${full[3].trim()}`;
-  const short = text.match(/^\s*(Section|Article)\s+(\d+)/);
-  return short ? `${short[1]} ${short[2]}` : "";
-}
-
 function detectType(text) {
   const lowered = text.toLowerCase();
   if (lowered.includes("non-disclosure") || lowered.includes("confidential information")) return "nda";
@@ -655,6 +624,8 @@ function detectType(text) {
   if (lowered.includes("license") && lowered.includes("licensee")) return "license";
   return "contract";
 }
+
+export { sectionTitle, splitIntoClauses };
 
 /** Pick the client this build should use. */
 export async function createClient(config) {

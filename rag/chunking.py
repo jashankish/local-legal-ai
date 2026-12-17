@@ -10,6 +10,13 @@ _NUMBERED_HEADING = re.compile(
     r"(?:\s*[.:\-–—]?\s*([A-Z][^.:\n]{1,60}?)\s*(?=[.:]|\n|$))?", re.IGNORECASE)
 # "7. Limitation of Liability." - a short capitalised title, then punctuation or a new line.
 _PLAIN_NUMBERED = re.compile(r"\s*(\d+(?:\.\d+)*)\.\s+([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$)")
+# "4.1 Fees." - a dotted sub-clause number needs no full stop after it.
+_SUB_NUMBERED = re.compile(r"\s*(\d+(?:\.\d+)+)\.?\s+(?=[\"“A-Z])(?:([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$))?")
+_KEYWORDS = r"(?:Section|SECTION|Article|ARTICLE|Chapter|CHAPTER|Part|PART)\s+(?:\d+|[IVXL]+\b)"
+# Where clauses start: a keyword heading, or a dotted number followed by a capital or a quote.
+CLAUSE_BOUNDARY = rf'\n\s*(?:{_KEYWORDS}|\d+\.\d+(?:\.\d+)*\.?(?=\s+["“A-Z]))'
+# A heading with nothing under it, such as "ARTICLE III - FEES AND PAYMENT".
+_BARE_HEADING = re.compile(rf"\s*{_KEYWORDS}[^\n.;]{{0,80}}$")
 
 
 def _is_title(words: str) -> bool:
@@ -19,11 +26,33 @@ def _is_title(words: str) -> bool:
     return bool(parts) and len(parts) <= 8 and all(w[0].isupper() or w in minor for w in parts)
 
 
+def _with_bare_headings_attached(sections: List[str]) -> List[str]:
+    """Join a heading that has no text of its own to the clause it introduces."""
+    joined: List[str] = []
+    pending = ""
+    for section in sections:
+        if _BARE_HEADING.match(section):
+            pending += section + "\n"
+        else:
+            joined.append(pending + section)
+            pending = ""
+    if pending:
+        joined.append(pending.strip())
+    return joined
+
+
 def section_heading(section: str) -> Optional[str]:
     """The heading a section opens with, as a citation would name it, or None.
 
     "Section 8. Early Termination. Tenant may..." -> "Section 8. Early Termination"
     """
+    first, _, rest = section.lstrip().partition("\n")
+    if rest and _BARE_HEADING.match(first) and _SUB_NUMBERED.match(rest):
+        section = rest  # cite "4.1 Term" rather than the article above it
+    match = _SUB_NUMBERED.match(section)
+    if match:
+        number, title = match.groups()
+        return f"{number} {title}" if title and _is_title(title) else number
     match = _NUMBERED_HEADING.match(section)
     if match:
         kind, number, title = match.groups()
@@ -51,7 +80,7 @@ class ClauseChunker:
 
     # Tried in order; the first that finds at least two headings is used.
     section_patterns = [
-        r'\n\s*(?:Section|Article|Chapter|Part)\s+\d+',
+        CLAUSE_BOUNDARY,
         r'\n\s*\d+\.\s+',  # Numbered sections
         r'\n\s*[A-Z]\.\s+',  # Lettered subsections
         r'\n\s*\([a-z]\)\s+',  # Lettered paragraphs
@@ -142,7 +171,7 @@ class ClauseChunker:
                         section_text = header + text[pos + len(header):next_pos]
                         sections.append(section_text.strip())
                     
-                    return sections
+                    return _with_bare_headings_attached(sections)
         
         return [text]  # No meaningful sections found
     
