@@ -73,10 +73,19 @@ def http_ok(url, timeout=3):
         return False
 
 
-def wait_for(url, seconds, label):
+def model_ok(url, timeout=3):
+    """Is a model server there? Any web app answers 200 to any path, so read the model list."""
+    try:
+        with urllib.request.urlopen(f"{url}/v1/models", timeout=timeout) as response:
+            return isinstance(json.load(response).get("data"), list)
+    except (urllib.error.URLError, OSError, ValueError, AttributeError):
+        return False
+
+
+def wait_for(url, seconds, label, ready=http_ok):
     deadline = time.time() + seconds
     while time.time() < deadline:
-        if http_ok(url):
+        if ready(url):
             return True
         time.sleep(0.5)
     say(f"   {label} did not become ready within {seconds}s", "⚠️  ")
@@ -201,7 +210,7 @@ def cmd_up(args):
     #    and a plain `up` keep generated answers rather than silently losing them.
     model_endpoint = ""
     model_url = f"http://127.0.0.1:{PORTS['model']}"
-    if http_ok(f"{model_url}/v1/models"):
+    if model_ok(model_url):
         model_endpoint = model_url
         say(f"   Model        {model_endpoint} (already running)", "✓ ")
     elif args.with_model:
@@ -213,7 +222,7 @@ def cmd_up(args):
             spawn(p, "model", ["bash", os.path.join(REPO, "model", "llamacpp_launcher.sh")],
                   {**base_env, "LLM_PORT": str(PORTS["model"]), "LLAMA_VENV": venv, "MODEL_DIR": models},
                   REPO)
-        if wait_for(f"http://127.0.0.1:{PORTS['model']}/v1/models", args.model_timeout, "Model"):
+        if wait_for(model_url, args.model_timeout, "Model", ready=model_ok):
             model_endpoint = f"http://127.0.0.1:{PORTS['model']}"
             say(f"   Model        {model_endpoint} (answers will be generated)", "✓ ")
         else:
@@ -353,7 +362,7 @@ def cmd_status(args):
     p = paths(args.dir)
     checks = {
         "events": f"http://127.0.0.1:{PORTS['events']}",
-        "model": f"http://127.0.0.1:{PORTS['model']}/v1/models",
+        "model": f"http://127.0.0.1:{PORTS['model']}",
         "api": f"http://127.0.0.1:{PORTS['api']}/health",
         "ui": f"http://127.0.0.1:{PORTS['ui']}/_stcore/health",
     }
@@ -361,7 +370,7 @@ def cmd_status(args):
     any_up = False
     for name in SERVICES:
         pid = running_pid(p, name)
-        healthy = http_ok(checks[name])
+        healthy = (model_ok if name == "model" else http_ok)(checks[name])
         any_up = any_up or healthy
         state = "running" if healthy else ("starting / unhealthy" if pid else "stopped")
         mark = "✓" if healthy else ("~" if pid else "·")
@@ -497,7 +506,7 @@ def print_tour(args, model_running):
 
 
 def cmd_tour(args):
-    print_tour(args, http_ok(f"http://127.0.0.1:{PORTS['model']}/v1/models"))
+    print_tour(args, model_ok(f"http://127.0.0.1:{PORTS['model']}"))
     return 0
 
 
