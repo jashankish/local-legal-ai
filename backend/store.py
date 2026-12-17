@@ -64,6 +64,16 @@ MIGRATIONS: List[str] = [
     )
     """,
     "CREATE UNIQUE INDEX IF NOT EXISTS idx_matters_reference ON matters(lower(reference))",
+    """
+    CREATE TABLE IF NOT EXISTS answer_feedback (
+        query_id TEXT PRIMARY KEY,
+        username TEXT NOT NULL,
+        rating   TEXT NOT NULL,
+        note     TEXT,
+        question TEXT,
+        rated_at TEXT NOT NULL
+    )
+    """,
 ]
 
 _init_lock = threading.Lock()

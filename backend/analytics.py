@@ -236,6 +236,17 @@ class AnalyticsManager:
             self.logger.error(f"Failed to log query analytics: {e}")
             return False
     
+    def query_record(self, query_id: str) -> Optional[Dict[str, Any]]:
+        """Who asked a logged question, and what it was."""
+        with sqlite3.connect(self.db_path) as conn:
+            row = conn.execute("SELECT query_text, user_id FROM query_analytics WHERE query_id = ?",
+                               (query_id,)).fetchone()
+        return {"question": row[0], "user_id": row[1]} if row else None
+
+    def set_query_feedback(self, query_id: str, score: float) -> None:
+        with sqlite3.connect(self.db_path) as conn:
+            conn.execute("UPDATE query_analytics SET user_feedback = ? WHERE query_id = ?", (score, query_id))
+
     def log_document_upload(self, document_metrics: DocumentMetrics) -> bool:
         """Log document upload analytics."""
         try:

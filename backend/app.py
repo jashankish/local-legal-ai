@@ -33,7 +33,7 @@ from backend.auth import (
     require_admin, ip_whitelist, issue_token, validate_new_password, login_throttle,
 )
 from backend.analytics import AnalyticsManager, QueryMetrics, DocumentMetrics, classify_query
-from backend import matters, registry, store
+from backend import feedback, matters, registry, store
 from rag.legal_insights import extract_legal_entities, suggest_follow_ups
 from rag.ocr import ocr_available
 from rag.chunking import reassemble_sections
@@ -254,6 +254,11 @@ class RAGQueryResponse(BaseModel):
     citations: List[int] = []
     legal_entities: Dict[str, List[str]] = {}
     query_suggestions: List[str] = []
+    query_id: Optional[str] = None  # pass to /answers/{query_id}/feedback
+
+class FeedbackRequest(BaseModel):
+    rating: str  # "helpful" or "unhelpful"
+    note: Optional[str] = None
 
 # Root endpoint
 @app.get("/")
@@ -959,8 +964,9 @@ def _finalize_answer(question: str, username: str, result,
     )
 
     query_type = classify_query(question)
+    query_id = uuid.uuid4().hex
     analytics_manager.log_query(QueryMetrics(
-        query_id=uuid.uuid4().hex,
+        query_id=query_id,
         query_text=question,
         timestamp=datetime.now(),
         processing_time=result.processing_time or 0.0,
@@ -990,6 +996,7 @@ def _finalize_answer(question: str, username: str, result,
         citations=result.citations,
         legal_entities=legal_entities,
         query_suggestions=query_suggestions,
+        query_id=query_id,
     )
 
 
@@ -1120,6 +1127,24 @@ async def query_documents_alt(
             detail=f"Query processing failed: {str(e)}"
         )
 
+@app.post("/answers/{query_id}/feedback")
+async def rate_answer(query_id: str, request: FeedbackRequest,
+                      current_user: User = Depends(get_current_active_user)):
+    """Rate an answer you were given; rating it again replaces the earlier one."""
+    if request.rating not in feedback.RATINGS:
+        raise HTTPException(status_code=400, detail=f"Rating must be one of: {', '.join(feedback.RATINGS)}")
+    record = analytics_manager.query_record(query_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="That answer was not found")
+    if record["user_id"] != current_user.username:
+        raise HTTPException(status_code=403, detail="Only the person who asked can rate this answer")
+    analytics_manager.set_query_feedback(query_id, feedback.RATINGS[request.rating])
+    saved = feedback.save(query_id, current_user.username, request.rating, request.note, record["question"])
+    # The note may quote a document, so it stays out of the audit trail and notifications.
+    track(current_user.username, "query.feedback", resource=query_id, details={"rating": request.rating})
+    return {"feedback": saved}
+
+
 # Analytics endpoints
 @app.get("/analytics/usage")
 async def get_usage_analytics(
@@ -1205,6 +1230,12 @@ async def get_similarity_analytics(
         },
         "similar_document_pairs": pairs[:20],
     }}
+
+
+@app.get("/analytics/feedback")
+async def get_feedback_analytics(current_user: User = Depends(require_admin)):
+    """How answers were rated, with the unhelpful ones listed for review."""
+    return {"data": feedback.summary()}
 
 
 @app.get("/analytics/activity")
