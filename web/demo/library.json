@@ -15,7 +15,8 @@
    "content_type": "text/plain",
    "file_size": 3567,
    "ocr": false,
-   "via_inbox": false
+   "via_inbox": false,
+   "matter_id": "3b51daa7eb4a"
   },
   {
    "id": "214cdb56a814fdcb7b3b0f6c5c40d335",
@@ -32,7 +33,8 @@
    "content_type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
    "file_size": 30488,
    "ocr": false,
-   "via_inbox": false
+   "via_inbox": false,
+   "matter_id": "3b51daa7eb4a"
   },
   {
    "id": "6fdc18f56cf2b684712428c0b200ed46",
@@ -49,7 +51,8 @@
    "content_type": "application/pdf",
    "file_size": 6212,
    "ocr": false,
-   "via_inbox": false
+   "via_inbox": false,
+   "matter_id": "bfa4b34591bf"
   },
   {
    "id": "32ea9f4b6af08c9f11e5f500e049fd2f",
@@ -474,6 +477,26 @@
    "chunk_index": 4,
    "section": "Section 4. Ratification",
    "text": "Section 4. Ratification. Except as amended here, the Lease remains in full force and effect. Signed copies of this Amendment were exchanged by scanned email."
+  }
+ ],
+ "matters": [
+  {
+   "matter_id": "3b51daa7eb4a",
+   "reference": "HV-2025-014",
+   "name": "Harborview managed services",
+   "client": "Harborview Holdings",
+   "status": "open",
+   "opened_date": "2026-10-14",
+   "notes": null
+  },
+  {
+   "matter_id": "bfa4b34591bf",
+   "reference": "MK-2025-003",
+   "name": "410 Market Street lease",
+   "client": "Fernwood Legal Group",
+   "status": "open",
+   "opened_date": "2026-10-14",
+   "notes": null
   }
  ],
  "stats": {

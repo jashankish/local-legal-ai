@@ -43,6 +43,7 @@ class DemoClient {
     this.users = data.users.users.map((user) => ({ ...user }));
     this.deliveries = data.integrations.notifications.recent_deliveries.map((d) => ({ ...d }));
     this.inboxRecent = data.integrations.inbox.recent.map((row) => ({ ...row }));
+    this.matters = (data.library.matters || []).map((matter) => ({ ...matter }));
     this.queriesAsked = 0;
   }
 
@@ -91,6 +92,73 @@ class DemoClient {
     };
   }
 
+  matterRecord(matter) {
+    const document_count = this.documents.filter((d) => d.matter_id === matter.matter_id).length;
+    return { ...matter, document_count };
+  }
+
+  requireMatter(matterId) {
+    const matter = this.matters.find((candidate) => candidate.matter_id === matterId);
+    if (!matter) throw new Error("Matter not found");
+    return matter;
+  }
+
+  async listMatters() {
+    const matters = this.matters.map((matter) => this.matterRecord(matter)).sort((a, b) =>
+      (a.status !== "open") - (b.status !== "open") || a.reference.localeCompare(b.reference));
+    return { matters, total: matters.length };
+  }
+
+  async getMatter(matterId) {
+    const matter = this.matterRecord(this.requireMatter(matterId));
+    const documents = this.documents.filter((d) => d.matter_id === matterId);
+    const ids = new Set(documents.map((d) => d.id));
+    const text = this.passages.filter((p) => ids.has(p.document_id)).map((p) => p.text).join("\n");
+    const recent_questions = this.audit
+      .filter((event) => event.action === "query.ask" && event.details?.matter_id === matterId)
+      .slice(0, 20)
+      .map((event) => ({ question: event.details.question, username: event.username, timestamp: event.timestamp }));
+    return { matter, documents, key_terms: extractLegalEntities(text), recent_questions };
+  }
+
+  async createMatter({ name, client, reference, notes }) {
+    if (!name.trim()) throw new Error("Matter name is required");
+    const numbers = this.matters.map((m) => (/^M-(\d+)$/i.exec(m.reference) || [])[1]).filter(Boolean).map(Number);
+    const ref = (reference || "").trim() || `M-${String(Math.max(0, ...numbers) + 1).padStart(4, "0")}`;
+    if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/.test(ref)) {
+      throw new Error("Reference must be 1-40 letters, digits, '.', '_' or '-'");
+    }
+    if (this.matters.some((m) => m.reference.toLowerCase() === ref.toLowerCase())) {
+      throw new Error(`Another matter already uses the reference ${ref}`);
+    }
+    const matter = {
+      matter_id: `demo-matter-${Date.now().toString(36)}`, name: name.trim(), client: client || null,
+      reference: ref, status: "open", opened_date: nowIso().slice(0, 10), notes: notes || null,
+    };
+    this.matters.push(matter);
+    this.record("matter.create", "success", this.username, ref, { name: matter.name });
+    return { matter: this.matterRecord(matter) };
+  }
+
+  async setMatterStatus(matterId, status) {
+    const matter = this.requireMatter(matterId);
+    matter.status = status;
+    this.record("matter.update", "success", this.username, matter.reference, { status });
+    return { matter: this.matterRecord(matter) };
+  }
+
+  /** File a document under a matter, or remove it from one with null. */
+  async setDocumentMatter(documentId, matterId) {
+    const document = this.documents.find((candidate) => candidate.id === documentId);
+    if (!document) throw new Error(`Document ${documentId} not found`);
+    if (matterId && this.requireMatter(matterId).status !== "open") {
+      throw new Error("That matter is closed; reopen it to add documents");
+    }
+    document.matter_id = matterId || null;
+    this.record("document.assign", "success", this.username, document.filename, { matter_id: matterId });
+    return { document };
+  }
+
   async listDocuments() {
     const documents = [...this.documents].sort((a, b) => (a.upload_date < b.upload_date ? 1 : -1));
     return {
@@ -126,7 +194,7 @@ class DemoClient {
    * split clause by clause and made searchable; binary formats need the server's
    * parsers (and Tesseract for scans), which a static page does not have.
    */
-  async uploadDocument({ text, filename, title, category, contentType }) {
+  async uploadDocument({ text, filename, title, category, contentType, matterId }) {
     const started = performance.now();
     await sleep(420);
     if (text === null) {
@@ -167,6 +235,7 @@ class DemoClient {
       ocr: false,
       via_inbox: false,
       added_in_session: true,
+      matter_id: matterId || null,
     };
     this.documents.push(document);
     this.record("document.upload", "success", this.username, filename,
@@ -182,10 +251,15 @@ class DemoClient {
   }
 
   /** Retrieve, cite and answer — live, against whatever is in the library now. */
-  async query(question, numDocuments = 5) {
+  async query(question, numDocuments = 5, matterId = null) {
     const started = performance.now();
     await sleep(260);
-    const hits = search(this.index, question, numDocuments);
+    // A matter narrows the search to its own documents, as the server does.
+    const index = matterId
+      ? buildIndex(this.searchable().filter((passage) =>
+        this.documents.some((d) => d.id === passage.document_id && d.matter_id === matterId)))
+      : this.index;
+    const hits = search(index, question, numDocuments);
     const byId = new Map(this.documents.map((document) => [document.id, document]));
 
     const sources = hits.map((hit) => {
@@ -217,6 +291,7 @@ class DemoClient {
       passages: sources.length,
       top_similarity: sources.length ? sources[0].similarity_score : 0,
       question: question.slice(0, 80),
+      ...(matterId ? { matter_id: matterId } : {}),
     });
 
     return {
@@ -398,16 +473,26 @@ class LiveClient {
   documentStats() { return this.request("/documents/stats"); }
   deleteDocument(id) { return this.request(`/documents/${id}`, { method: "DELETE" }); }
 
-  uploadDocument({ file, title, category }) {
+  listMatters() { return this.request("/matters"); }
+  getMatter(id) { return this.request(`/matters/${id}`); }
+  createMatter(body) { return this.request("/matters", { method: "POST", json: body }); }
+  setMatterStatus(id, status) { return this.request(`/matters/${id}`, { method: "PATCH", json: { status } }); }
+  setDocumentMatter(id, matterId) {
+    return this.request(`/documents/${id}`, { method: "PATCH", json: { matter_id: matterId } });
+  }
+
+  uploadDocument({ file, title, category, matterId }) {
     const form = new FormData();
     form.append("file", file);
     form.append("title", title);
     form.append("category", category);
+    if (matterId) form.append("matter_id", matterId);
     return this.request("/documents/upload", { method: "POST", form });
   }
 
-  query(question, numDocuments = 5) {
-    return this.request("/query", { method: "POST", json: { question, num_documents: numDocuments } });
+  query(question, numDocuments = 5, matterId = null) {
+    return this.request("/query",
+      { method: "POST", json: { question, num_documents: numDocuments, matter_id: matterId } });
   }
 
   analytics(kind) { return this.request(`/analytics/${kind}`); }

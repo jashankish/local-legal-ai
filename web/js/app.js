@@ -19,7 +19,8 @@ const ACTIVITY_LABELS = {
   "audit.verify": "Audit checks", "audit.export": "Audit exports",
   "auth.password_change": "Password changes", "user.update": "User updates",
   "user.password_reset": "Password resets", "integration.test": "Integration tests",
-  "access.ip_denied": "Blocked by IP rules",
+  "access.ip_denied": "Blocked by IP rules", "matter.create": "Matters opened",
+  "matter.update": "Matter updates", "document.assign": "Documents filed",
 };
 
 const PAGES = [
@@ -27,6 +28,7 @@ const PAGES = [
   { id: "upload", label: "📄 Upload Documents" },
   { id: "ask", label: "💬 Ask Documents" },
   { id: "library", label: "📁 Document Library" },
+  { id: "matters", label: "🗂️ Matters" },
   { id: "analytics", label: "📊 Analytics Dashboard", admin: true },
   { id: "audit", label: "🛡️ Audit Log", admin: true },
   { id: "users", label: "👥 Users", admin: true },
@@ -84,6 +86,17 @@ function toast(message) {
   node.textContent = message;
   stack.appendChild(node);
   setTimeout(() => node.remove(), 4200);
+}
+
+const matterLabel = (matter) =>
+  `${matter.reference} · ${matter.name}${matter.status === "closed" ? " (closed)" : ""}`;
+
+/** A matter drop-down; the empty value stands for `none`. */
+function matterSelect(id, matters, none, selected = "", { openOnly = false } = {}) {
+  return `<select id="${id}"><option value="">${escapeHtml(none)}</option>${matters
+    .filter((matter) => !openOnly || matter.status === "open")
+    .map((matter) => `<option value="${escapeHtml(matter.matter_id)}"${
+      matter.matter_id === selected ? " selected" : ""}>${escapeHtml(matterLabel(matter))}</option>`).join("")}</select>`;
 }
 
 function metrics(items) {
@@ -315,6 +328,8 @@ async function askPage() {
       <button class="btn btn-primary" data-nav="upload">📄 Upload documents</button></div>`;
   }
 
+  const { matters } = await state.client.listMatters();
+
   return `<h1>💬 Ask Your Documents</h1>
   <p class="em">Answers cite the exact passages they come from, with the parties, amounts and deadlines pulled out.</p>
   <div class="cols cols-ask">
@@ -329,6 +344,8 @@ async function askPage() {
       <label class="check"><input type="checkbox" id="ask-entities" checked> Extract key terms</label>
     </div>
   </div>
+  ${matters.length ? `<label class="field"><span>Search in</span>${
+    matterSelect("ask-matter", matters, "All documents", state.askMatter)}</label>` : ""}
   <div class="btn-row"><button class="btn btn-primary" data-action="ask">🔍 Submit Query</button></div>
   <div id="ask-live"></div>
   <div id="ask-history">${renderHistory()}</div>`;
@@ -347,7 +364,8 @@ function renderHistory() {
     return `<details class="acc"${index === 0 ? " open" : ""}>
       <summary>Q${number}: ${escapeHtml(title)}</summary>
       <div class="acc-body">
-        <p class="caption">Asked at: ${escapeHtml(entry.askedAt)}</p>
+        <p class="caption">Asked at: ${escapeHtml(entry.askedAt)}${
+          entry.scope ? ` · searched only ${escapeHtml(entry.scope)}` : ""}</p>
         ${renderAnswer(entry.result, { withSuggestions, withEntities })}
       </div>
     </details>`;
@@ -416,11 +434,14 @@ function renderAnswer(result, { withSuggestions = true, withEntities = true } = 
 }
 
 async function libraryPage() {
-  const [stats, library] = await Promise.all([
+  const [stats, library, { matters }] = await Promise.all([
     state.client.documentStats(),
     state.client.listDocuments(),
+    state.client.listMatters(),
   ]);
-  const documents = library.documents || [];
+  const references = new Map(matters.map((matter) => [matter.matter_id, matter.reference]));
+  const documents = (library.documents || []).filter((document) =>
+    !state.libraryMatter || document.matter_id === state.libraryMatter);
   const search = (state.librarySearch || "").toLowerCase();
   const filtered = search
     ? documents.filter((document) => [document.filename, document.category, document.source]
@@ -446,7 +467,8 @@ async function libraryPage() {
             <div class="file-meta">
               ${escapeHtml(fmtDate(document.upload_date))}<br>
               ${document.chunk_count} passages${document.ocr ? " · OCR" : ""}${document.via_inbox ? " · via inbox" : ""}<br>
-              ID: ${escapeHtml(String(document.id).slice(0, 8))}…
+              ID: ${escapeHtml(String(document.id).slice(0, 8))}…<br>
+              Matter: ${escapeHtml(references.get(document.matter_id) || "—")}
             </div>
             <div class="btn-row">
               <button class="btn btn-sm" data-info="${escapeHtml(document.id)}" title="View info">ℹ️</button>
@@ -469,11 +491,112 @@ async function libraryPage() {
     { label: "💾 Vector store", value: "ChromaDB", small: true },
     { label: "⚡ Status", value: prettyLabel(stats.status), small: true },
   ])}
+  ${matters.length ? `<label class="field"><span>Matter</span>${
+    matterSelect("library-matter", matters, "All matters", state.libraryMatter)}</label>` : ""}
   <div id="library-detail"></div>
-  ${filtered.length ? groups : `<p class="caption">No files match “${escapeHtml(state.librarySearch || "")}”.</p>`}
+  ${filtered.length ? groups : `<p class="caption">${search
+    ? `No files match “${escapeHtml(state.librarySearch)}”.` : "No documents are filed under this matter yet."}</p>`}
   <div class="btn-row" style="margin-top:1.4rem">
     <button class="btn" data-action="export-register">📥 Export document register (CSV)</button>
   </div>`;
+}
+
+const matterDocumentColumns = [
+  { header: "Document", value: (d) => d.filename },
+  { header: "Category", value: (d) => prettyLabel(d.category) },
+  { header: "Type", value: (d) => prettyLabel(d.document_type) },
+  { header: "Passages", value: (d) => d.chunk_count, numeric: true },
+  { header: "Uploaded by", value: (d) => d.uploaded_by },
+  { header: "Uploaded", value: (d) => fmtDate(d.upload_date) },
+];
+
+async function mattersPage() {
+  const [{ matters }, { documents: library }] = await Promise.all([
+    state.client.listMatters(),
+    state.client.listDocuments(),
+  ]);
+  const isAdmin = state.user.role === "admin";
+  if (!matters.some((matter) => matter.matter_id === state.matterId)) {
+    state.matterId = matters[0]?.matter_id || "";
+  }
+  const workspace = state.matterId ? await state.client.getMatter(state.matterId) : null;
+
+  const createForm = isAdmin ? `<details class="acc"${matters.length ? "" : " open"}>
+    <summary>➕ Open a new matter</summary><div class="acc-body">
+    <form id="create-matter-form">
+      <label class="field"><span>Matter name</span><input type="text" name="matter" required></label>
+      <label class="field"><span>Client (optional)</span><input type="text" name="client"></label>
+      <label class="field"><span>Reference (optional)</span><input type="text" name="reference"></label>
+      <button class="btn btn-primary" type="submit">Open matter</button>
+    </form></div></details>` : "";
+
+  let body = "";
+  if (workspace) {
+    const { matter, documents, key_terms: terms, recent_questions: questions } = workspace;
+    const others = library.filter((document) => document.matter_id !== matter.matter_id);
+    const labels = new Map(matters.map((m) => [m.matter_id, matterLabel(m)]));
+    const entities = Object.entries(terms).filter(([, values]) => values.length);
+    body = `<label class="field"><span>Open a matter</span><select id="workspace-matter">${matters.map((m) =>
+        `<option value="${escapeHtml(m.matter_id)}"${m.matter_id === matter.matter_id ? " selected" : ""}>${
+          escapeHtml(matterLabel(m))}</option>`).join("")}</select></label>
+      <h3>${escapeHtml(matter.name)}</h3>
+      <p class="caption">${escapeHtml([matter.reference, matter.client, prettyLabel(matter.status),
+        matter.opened_date && `opened ${matter.opened_date}`].filter(Boolean).join(" · "))}</p>
+      <h4>📄 Documents</h4>
+      ${table(matterDocumentColumns, documents, { empty: "Nothing filed here yet." })}
+      <div class="btn-row">
+        ${documents.length ? '<button class="btn" data-action="export-matter">📥 Export matter report (CSV)</button>' : ""}
+        ${isAdmin ? `<button class="btn" data-action="toggle-matter">${
+          matter.status === "open" ? "Close matter" : "Reopen matter"}</button>` : ""}
+      </div>
+      <div class="cols">
+        <div>${matter.status === "open" && others.length ? `<label class="field"><span>File a document here</span>
+          <select id="matter-add"><option value="">Choose a document…</option>${others.map((d) =>
+            `<option value="${escapeHtml(d.id)}">${escapeHtml(d.filename)}${
+              d.matter_id ? ` (in ${escapeHtml(labels.get(d.matter_id) || "another matter")})` : ""}</option>`).join("")}</select></label>`
+          : matter.status === "open" ? "" : '<p class="caption">This matter is closed, so nothing new can be filed in it.</p>'}</div>
+        <div>${documents.length ? `<label class="field"><span>Remove from this matter</span>
+          <select id="matter-remove"><option value="">Choose a document…</option>${documents.map((d) =>
+            `<option value="${escapeHtml(d.id)}">${escapeHtml(d.filename)}</option>`).join("")}</select></label>` : ""}</div>
+      </div>
+      ${entities.length ? `<h4>🏛️ Key terms across these documents</h4>
+        ${entities.map(([type, values]) => `<div class="terms-row"><b>${escapeHtml(ENTITY_LABELS[type] || prettyLabel(type))}:</b>
+          ${values.slice(0, 10).map((value) => `<span class="term">${escapeHtml(value)}</span>`).join("")}</div>`).join("")}` : ""}
+      <h4>💬 Recent questions</h4>
+      ${table([
+        { header: "Asked", value: (q) => fmtDateTime(q.timestamp).slice(0, 16) },
+        { header: "By", value: (q) => q.username },
+        { header: "Question", value: (q) => q.question, wrap: true },
+      ], questions, { empty: "Choose this matter under “Search in” on the Ask Documents page to ask about it." })}`;
+  }
+
+  return `<h1>🗂️ Matters</h1>
+  <p class="em">Group documents by client engagement, ask questions within one, and see what's in it.
+    Matters organise the library — they don't restrict who can read it.</p>
+  ${metrics([
+    { label: "Open matters", value: matters.filter((m) => m.status === "open").length },
+    { label: "Closed", value: matters.filter((m) => m.status === "closed").length },
+    { label: "Documents filed", value: matters.reduce((sum, m) => sum + m.document_count, 0) },
+    { label: "Not in a matter", value: library.filter((d) => !d.matter_id).length },
+  ])}
+  ${table([
+    { header: "Reference", value: (m) => m.reference },
+    { header: "Matter", value: (m) => m.name },
+    { header: "Client", value: (m) => m.client || "" },
+    { header: "Status", value: (m) => prettyLabel(m.status) },
+    { header: "Documents", value: (m) => m.document_count, numeric: true },
+    { header: "Opened", value: (m) => m.opened_date || "" },
+  ], matters, { empty: "No matters yet." })}
+  ${createForm}
+  ${body}`;
+}
+
+/** File or unfile one document from the matter workspace, then redraw it. */
+async function fileDocument(documentId, matterId) {
+  try {
+    await state.client.setDocumentMatter(documentId, matterId);
+  } catch (error) { toast(error.message); }
+  await render();
 }
 
 async function analyticsPage() {
@@ -840,6 +963,7 @@ const PAGE_BUILDERS = {
   upload: uploadPage,
   ask: askPage,
   library: libraryPage,
+  matters: mattersPage,
   analytics: analyticsPage,
   audit: auditPage,
   users: usersPage,
@@ -914,17 +1038,22 @@ async function runQuery(question) {
   const live = document.getElementById("ask-live");
   const passages = Number((document.getElementById("ask-passages") || {}).value || 5);
 
+  const matterSelectNode = document.getElementById("ask-matter");
+  const matterId = matterSelectNode?.value || null;
+  const scope = matterId ? matterSelectNode.selectedOptions[0].textContent : null;
+
   live.innerHTML = `<p><b>Q: ${escapeHtml(question)}</b></p>
     <div class="answer"><span id="ask-stream" class="streaming"></span></div>`;
 
   try {
-    const result = await state.client.query(question, passages);
+    const result = await state.client.query(question, passages, matterId);
     // The product streams the answer token by token; mirror that here so the
     // demo behaves the way the real UI does.
     await typeOut(document.getElementById("ask-stream"), result.answer);
     state.chat.push({
       question,
       result,
+      scope,
       askedAt: new Date().toISOString().slice(0, 19).replace("T", " "),
     });
     live.innerHTML = "";
@@ -994,6 +1123,10 @@ async function handleUploadFile(file) {
     <div class="btn-row" style="margin-top:.8rem">
       <button class="btn btn-primary" data-action="do-upload">🚀 Upload and Process</button></div>`;
   state.uploadFile = file;
+  const { matters } = await state.client.listMatters();
+  document.getElementById("upload-category").closest("label").insertAdjacentHTML("afterend",
+    `<label class="field"><span>Matter</span>${
+      matterSelect("upload-matter", matters, "No matter", "", { openOnly: true })}</label>`);
 }
 
 async function doUpload() {
@@ -1010,6 +1143,7 @@ async function doUpload() {
       filename: file.name,
       title: document.getElementById("upload-title").value || file.name,
       category: document.getElementById("upload-category").value,
+      matterId: document.getElementById("upload-matter")?.value || null,
       contentType: file.type,
     });
     output.innerHTML = `<div class="note note-ok">✅ Document uploaded successfully!</div>
@@ -1102,6 +1236,15 @@ function wireGlobal() {
     if (!action) return;
 
     if (action === "logout") signOut();
+    else if (action === "toggle-matter") {
+      const { matter } = await state.client.getMatter(state.matterId);
+      await state.client.setMatterStatus(state.matterId, matter.status === "open" ? "closed" : "open");
+      await render();
+    } else if (action === "export-matter") {
+      const { matter, documents } = await state.client.getMatter(state.matterId);
+      downloadFile(`matter_${matter.reference}.csv`, toCsv(documents.map((row) => Object.fromEntries(
+        matterDocumentColumns.map((column) => [column.header, column.value(row)])))), "text/csv");
+    }
     else if (action === "ask") await runQuery(document.getElementById("ask-input").value);
     else if (action === "clear-chat") { state.chat = []; await render(); }
     else if (action === "do-upload") await doUpload();
@@ -1110,11 +1253,14 @@ function wireGlobal() {
       downloadFile(`analytics_report_${Date.now()}.json`, JSON.stringify(state.lastReport, null, 2), "application/json");
     } else if (action === "export-register") {
       const { documents } = await state.client.listDocuments();
+      const { matters } = await state.client.listMatters();
+      const references = new Map(matters.map((matter) => [matter.matter_id, matter.reference]));
       downloadFile(`document_register_${new Date().toISOString().slice(0, 10)}.csv`, toCsv(documents.map((row) => ({
         "Document ID": row.id, "File name": row.filename, Title: row.source,
         Category: prettyLabel(row.category), Type: prettyLabel(row.document_type),
         Words: row.word_count, Passages: row.chunk_count,
         "Uploaded by": row.uploaded_by, Uploaded: fmtDateTime(row.upload_date),
+        Matter: references.get(row.matter_id) || "",
       }))), "text/csv");
     } else if (action === "export-audit") {
       const logs = await state.client.auditLogs({
@@ -1148,6 +1294,11 @@ function wireGlobal() {
   main.addEventListener("change", async (event) => {
     const node = event.target;
     if (node.id === "upload-file") await handleUploadFile(node.files[0]);
+    else if (node.id === "workspace-matter") { state.matterId = node.value; await render(); }
+    else if (node.id === "matter-add" && node.value) await fileDocument(node.value, state.matterId);
+    else if (node.id === "matter-remove" && node.value) await fileDocument(node.value, null);
+    else if (node.id === "library-matter") { state.libraryMatter = node.value; await render(); }
+    else if (node.id === "ask-matter") state.askMatter = node.value;
     else if (node.id === "manage-user") { state.selectedUser = node.value; await render(); }
     else if (node.id === "audit-action") { state.auditAction = node.value; await render(); }
     else if (node.id === "audit-status") { state.auditStatus = node.value; await render(); }
@@ -1190,6 +1341,22 @@ function wireGlobal() {
 
 /** Handlers that must attach to the freshly rendered elements of one page. */
 function wirePage() {
+  const createMatter = document.getElementById("create-matter-form");
+  if (createMatter) {
+    createMatter.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.target;
+      try {
+        const { matter } = await state.client.createMatter({
+          name: form.elements.matter.value, client: form.elements.client.value.trim() || null,
+          reference: form.elements.reference.value.trim() || null,
+        });
+        state.matterId = matter.matter_id;
+        await render();
+      } catch (error) { toast(error.message); }
+    });
+  }
+
   const createUser = document.getElementById("create-user-form");
   if (createUser) {
     createUser.addEventListener("submit", async (event) => {

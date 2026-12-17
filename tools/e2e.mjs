@@ -152,6 +152,7 @@ const PAGES = [
   ["upload", "Document Upload"],
   ["ask", "Ask Your Documents"],
   ["library", "Document Library"],
+  ["matters", "Matters"],
   ["analytics", "Analytics Dashboard"],
   ["audit", "Audit Log"],
   ["users", "Users"],
@@ -260,6 +261,36 @@ await check("the library search filters documents", async () => {
     before, { timeout: 10000 });
   const after = await page.locator(".file-card").count();
   return after > 0 && after < before ? null : `${before} cards before, ${after} after`;
+});
+
+await check("a question can be limited to one matter", async () => {
+  await page.click('button[data-nav="ask"]');
+  await page.waitForSelector("#ask-matter", { timeout: 15000 });
+  const label = await page.locator("#ask-matter option", { hasText: "Market Street" }).textContent();
+  await page.selectOption("#ask-matter", { label });
+  const question = "What notice period is required to terminate?";
+  await page.fill("#ask-input", question);
+  await page.click('[data-action="ask"]');
+  await page.waitForFunction(
+    (asked) => document.querySelector("#ask-history summary")?.textContent?.includes(asked),
+    question, { timeout: 20000 });
+  const heads = await page.locator("#ask-history details").first().locator(".source-head").allInnerTexts();
+  const outside = heads.filter((head) => !head.includes("410 Market Street"));
+  return heads.length && !outside.length ? null : `sources from outside the matter: ${outside.join(" | ")}`;
+});
+
+await check("the matter workspace files a new document and rolls up its terms", async () => {
+  await page.click('button[data-nav="matters"]');
+  await page.waitForSelector("#create-matter-form", { state: "attached", timeout: 15000 });
+  await page.click("summary:has-text('Open a new matter')");
+  await page.fill('#create-matter-form input[name="matter"]', "Pinewood advisory");
+  await page.click('#create-matter-form button[type="submit"]');
+  await page.waitForSelector("#matter-add", { timeout: 15000 });
+  const option = await page.locator("#matter-add option", { hasText: "side_letter.txt" }).getAttribute("value");
+  await page.selectOption("#matter-add", option);
+  await page.waitForSelector("#matter-remove", { timeout: 15000 });
+  const body = await text("#main");
+  return body.includes("$27,500") ? null : "the filed document's amounts are not listed";
 });
 
 await check("the audit chain verifies", async () => {

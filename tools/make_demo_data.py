@@ -34,6 +34,7 @@ os.environ.setdefault("SECRET_KEY", "demo-data-generator-not-a-real-secret-key-0
 
 from rag.embedder import LegalDocumentEmbedder  # noqa: E402
 from rag.legal_insights import extract_legal_entities  # noqa: E402
+from scripts.seed_demo import MATTERS  # noqa: E402
 
 OUT_DIR = os.path.join(ROOT, "web", "demo")
 
@@ -141,6 +142,20 @@ def build_library(embedder):
             "via_inbox": filename in VIA_INBOX,
         })
     return documents, passages
+
+
+def build_matters(documents):
+    """The sample matters seed_demo.py opens, with the same documents filed under them."""
+    matters = []
+    opened = (NOW - timedelta(days=6)).strftime("%Y-%m-%d")
+    for reference, name, client, filenames in MATTERS:
+        matter_id = stable_id("matter", reference)[:12]
+        matters.append({"matter_id": matter_id, "reference": reference, "name": name, "client": client,
+                        "status": "open", "opened_date": opened, "notes": None})
+        for document in documents:
+            if document["filename"] in filenames:
+                document["matter_id"] = matter_id
+    return matters
 
 
 def build_analytics(documents, passages):
@@ -464,10 +479,11 @@ def main():
     ]
 
     documents, passages = build_library(embedder)
+    matters = build_matters(documents)
     files = {
         "library.json": {
             "documents": documents,
-            "passages": passages,
+            "passages": passages, "matters": matters,
             "stats": {"document_count": len(documents), "chunk_count": len(passages),
                       "name": "legal_documents", "status": "healthy"},
         },
