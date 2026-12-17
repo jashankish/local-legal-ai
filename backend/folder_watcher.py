@@ -3,6 +3,8 @@
 Layout (relative to INBOX_DIR, default data/inbox):
     inbox/                      files here get category "general"
     inbox/<category>/           files here get that category, e.g. inbox/contracts/
+    inbox/matters/<reference>/  files here are filed under that matter; a further
+                                sub-folder sets the category, e.g. matters/M-0001/contracts/
     inbox/processed/YYYY-MM-DD/ successfully indexed files are moved here
     inbox/failed/               rejected files, each with a <name>.error.txt explanation
 
@@ -24,6 +26,7 @@ logger = logging.getLogger(__name__)
 
 SUPPORTED_EXTENSIONS = {".pdf", ".docx", ".txt", ".png", ".jpg", ".jpeg", ".tif", ".tiff"}
 RESERVED_DIRS = {"processed", "failed"}
+MATTERS_DIR = "matters"
 
 
 class FolderWatcher:
@@ -82,15 +85,19 @@ class FolderWatcher:
             for name in files:
                 if name.startswith(".") or name.startswith("~$"):
                     continue  # hidden files and Office lock files
-                category = "general" if rel == "." else top
-                yield os.path.join(root, name), category
+                parts = [] if rel == "." else rel.split(os.sep)
+                matter = None
+                if len(parts) > 1 and parts[0].lower() == MATTERS_DIR:
+                    matter, parts = parts[1], parts[2:]
+                category = parts[0] if parts and parts[0].lower() != MATTERS_DIR else "general"
+                yield os.path.join(root, name), category, matter
 
     def scan_once(self, require_stable: bool = True) -> Dict[str, int]:
         """Process every stable file currently in the inbox. Returns counts for this scan."""
         counts = {"processed": 0, "failed": 0, "waiting": 0}
         with self._scan_lock:
             present = set()
-            for path, category in self._candidates():
+            for path, category, matter in self._candidates():
                 present.add(path)
                 try:
                     stat = os.stat(path)
@@ -102,7 +109,7 @@ class FolderWatcher:
                     counts["waiting"] += 1
                     continue
                 self._seen.pop(path, None)
-                counts["processed" if self._process(path, category) else "failed"] += 1
+                counts["processed" if self._process(path, category, matter) else "failed"] += 1
             # forget files that vanished before they stabilised
             for path in list(self._seen):
                 if path not in present:
@@ -110,9 +117,11 @@ class FolderWatcher:
             self.stats["last_scan"] = datetime.now().isoformat(timespec="seconds")
         return counts
 
-    def _process(self, path: str, category: str) -> bool:
+    def _process(self, path: str, category: str, matter: Optional[str] = None) -> bool:
         name = os.path.basename(path)
         record = {"file": name, "category": category, "timestamp": datetime.now().isoformat(timespec="seconds")}
+        if matter:
+            record["matter"] = matter
         ext = os.path.splitext(name)[1].lower()
         try:
             if ext not in SUPPORTED_EXTENSIONS:
@@ -120,7 +129,8 @@ class FolderWatcher:
             with open(path, "rb") as f:
                 content = f.read()
             title = os.path.splitext(name)[0].replace("_", " ").strip() or name
-            result = self.ingest(content, name, self.uploaded_by, title, category, None, "inbox")
+            extra = {"matter_reference": matter} if matter else {}
+            result = self.ingest(content, name, self.uploaded_by, title, category, None, "inbox", **extra)
             destination = self._move(path, os.path.join("processed", datetime.now().strftime("%Y-%m-%d")))
             record.update(ok=True, document_id=result.get("document_id"),
                           passages=result.get("chunks_processed"), moved_to=destination)

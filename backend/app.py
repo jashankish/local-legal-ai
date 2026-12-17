@@ -33,7 +33,7 @@ from backend.auth import (
     require_admin, ip_whitelist, issue_token, validate_new_password, login_throttle,
 )
 from backend.analytics import AnalyticsManager, QueryMetrics, DocumentMetrics, classify_query
-from backend import registry, store
+from backend import matters, registry, store
 from rag.legal_insights import extract_legal_entities, suggest_follow_ups
 from rag.ocr import ocr_available
 from security.audit_log import get_audit_logger, request_context
@@ -204,6 +204,23 @@ class PasswordChangeRequest(BaseModel):
     current_password: str
     new_password: str
 
+class MatterCreateRequest(BaseModel):
+    name: str
+    client: Optional[str] = None
+    reference: Optional[str] = None  # numbered M-0001, M-0002, ... when omitted
+    notes: Optional[str] = None
+    opened_date: Optional[str] = None
+
+class MatterUpdateRequest(BaseModel):
+    name: Optional[str] = None
+    client: Optional[str] = None
+    reference: Optional[str] = None
+    notes: Optional[str] = None
+    status: Optional[str] = None
+
+class DocumentUpdateRequest(BaseModel):
+    matter_id: Optional[str]  # required in the body; null removes the document from its matter
+
 class HealthResponse(BaseModel):
     status: str
     version: str
@@ -221,6 +238,7 @@ class RAGQueryRequest(BaseModel):
     question: str
     num_documents: int = 5
     filter_metadata: Optional[Dict[str, Any]] = None
+    matter_id: Optional[str] = None  # only search documents filed under this matter
 
 class RAGQueryResponse(BaseModel):
     answer: str
@@ -550,6 +568,83 @@ async def delete_document(document_id: str, current_user: User = Depends(get_cur
             detail=f"Failed to delete document: {str(e)}"
         )
 
+# Client matters. They organise documents rather than restrict access, so any
+# signed-in user can read them; administrators maintain them.
+def _matter_http_error(error: matters.MatterError) -> HTTPException:
+    return HTTPException(status_code=error.status_code, detail=error.detail)
+
+
+@app.get("/matters")
+async def list_matters(current_user: User = Depends(get_current_active_user)):
+    """All matters with their document counts, open ones first."""
+    records = matters.all_matters()
+    return {"matters": records, "total": len(records)}
+
+
+@app.post("/matters", status_code=201)
+async def create_matter(request: MatterCreateRequest, current_user: User = Depends(require_admin)):
+    try:
+        matter = matters.create(created_by=current_user.username, **request.model_dump())
+    except matters.MatterError as e:
+        raise _matter_http_error(e)
+    track(current_user.username, "matter.create", resource=matter["matter_id"],
+          details={"reference": matter["reference"], "name": matter["name"]})
+    return {"matter": matter}
+
+
+@app.patch("/matters/{matter_id}")
+async def update_matter(matter_id: str, request: MatterUpdateRequest,
+                        current_user: User = Depends(require_admin)):
+    """Rename, annotate, close or reopen a matter."""
+    changes = request.model_dump(exclude_none=True)
+    try:
+        matter = matters.update(matter_id, changes)
+    except matters.MatterError as e:
+        raise _matter_http_error(e)
+    track(current_user.username, "matter.update", resource=matter_id,
+          details={"reference": matter["reference"], "changed": sorted(changes)})
+    return {"matter": matter}
+
+
+@app.delete("/matters/{matter_id}")
+async def delete_matter(matter_id: str, current_user: User = Depends(require_admin)):
+    """Remove an empty matter. Matters with documents are closed, not deleted."""
+    try:
+        matter = matters.remove(matter_id)
+    except matters.MatterError as e:
+        raise _matter_http_error(e)
+    track(current_user.username, "matter.delete", resource=matter_id,
+          details={"reference": matter["reference"], "name": matter["name"]})
+    return {"success": True, "message": f"Matter {matter['reference']} deleted"}
+
+
+@app.patch("/documents/{document_id}")
+async def update_document(document_id: str, request: DocumentUpdateRequest,
+                          current_user: User = Depends(get_current_active_user)):
+    """File a document under a matter, move it, or remove it from one."""
+    document = registry.get(document_id)
+    if document is None:
+        raise HTTPException(status_code=404, detail=f"Document {document_id} not found")
+    if current_user.role != "admin" and document.get("uploaded_by") != current_user.username:
+        raise HTTPException(status_code=403,
+                            detail="Only the uploader or an admin can file this document")
+    matter_id = request.matter_id or None
+    if matter_id == document.get("matter_id"):
+        return {"document": document, "message": "No changes"}
+    try:
+        matter = matters.require_open(matter_id) if matter_id else None
+    except matters.MatterError as e:
+        raise _matter_http_error(e)
+    with _index_lock:
+        passages = registry.set_matter(chroma_manager.collection, document_id, matter_id)
+    track(current_user.username, "document.assign", resource=document_id, details={
+        "filename": document["filename"], "matter_id": matter_id,
+        "previous_matter_id": document.get("matter_id"), "passages": passages,
+    })
+    message = (f"Filed under {matter['reference']}" if matter else "Removed from its matter")
+    return {"document": registry.get(document_id), "message": message}
+
+
 # Document upload endpoint
 CONTENT_TYPES_BY_EXTENSION = {
     ".pdf": "application/pdf",
@@ -576,7 +671,9 @@ class IngestError(Exception):
 
 def ingest_document(content: bytes, filename: str, uploaded_by: str,
                     title: Optional[str] = None, category: Optional[str] = "general",
-                    content_type: Optional[str] = None, channel: str = "upload") -> Dict[str, Any]:
+                    content_type: Optional[str] = None, channel: str = "upload",
+                    matter_id: Optional[str] = None,
+                    matter_reference: Optional[str] = None) -> Dict[str, Any]:
     """Extract, chunk and index one document; shared by the upload API and the inbox watcher.
 
     Raises IngestError for rejected input and lets processing errors propagate.
@@ -608,6 +705,19 @@ def ingest_document(content: bytes, filename: str, uploaded_by: str,
     if not content:
         raise IngestError(status.HTTP_400_BAD_REQUEST, "File is empty")
 
+    # Resolve the matter before doing any work, so a bad one rejects the whole file.
+    try:
+        if matter_reference:
+            found = matters.find_by_reference(matter_reference)
+            if found is None:
+                raise IngestError(status.HTTP_400_BAD_REQUEST,
+                                  f"No matter has the reference '{matter_reference}'")
+            matter_id = found["matter_id"]
+        if matter_id:
+            matters.require_open(matter_id)
+    except matters.MatterError as e:
+        raise IngestError(e.status_code, e.detail)
+
     document_id = uuid.uuid4().hex[:16]
     document_metadata = {
         "document_id": document_id,
@@ -620,6 +730,8 @@ def ingest_document(content: bytes, filename: str, uploaded_by: str,
         "file_size": len(content),
         "ingest_channel": channel,
     }
+    if matter_id:
+        document_metadata["matter_id"] = matter_id
 
     if USE_ENHANCED_PROCESSOR:
         processed_result = enhanced_processor.process_document(
@@ -683,6 +795,7 @@ def ingest_document(content: bytes, filename: str, uploaded_by: str,
         "filename": filename, "title": title or filename, "category": category,
         "size_bytes": len(content), "chunks": chunks_processed, "channel": channel,
         "document_type": str(enhanced_metadata.get("legal_document_type") or "general"),
+        **({"matter_id": matter_id} if matter_id else {}),
     })
     return {
         "document_id": document_id,
@@ -697,6 +810,7 @@ async def upload_document(
     file: UploadFile = File(...),
     title: Optional[str] = Form(None),
     category: Optional[str] = Form("general"),
+    matter_id: Optional[str] = Form(None),
     current_user: User = Depends(get_current_active_user)
 ):
     """Upload a PDF, DOCX or TXT file; it is extracted, split clause by clause and indexed."""
@@ -705,7 +819,7 @@ async def upload_document(
     try:
         result = await run_in_threadpool(
             ingest_document, content, file.filename or "", current_user.username,
-            title, category, file.content_type, "upload",
+            title, category, file.content_type, "upload", matter_id or None,
         )
         return DocumentUploadResponse(success=True, **result)
     except IngestError as e:
@@ -735,7 +849,8 @@ def _source_dicts(retrieval_results) -> List[Dict[str, Any]]:
     ]
 
 
-def _finalize_answer(question: str, username: str, result) -> RAGQueryResponse:
+def _finalize_answer(question: str, username: str, result,
+                     matter_id: Optional[str] = None) -> RAGQueryResponse:
     """Shape a pipeline result for the API and record analytics and the audit event."""
     sources = _source_dicts(result.sources)
 
@@ -765,6 +880,7 @@ def _finalize_answer(question: str, username: str, result) -> RAGQueryResponse:
         "query_type": query_type,
         "mode": result.mode,
         "documents": sorted({s["document_id"] for s in sources}),
+        **({"matter_id": matter_id} if matter_id else {}),
     })
 
     return RAGQueryResponse(
@@ -787,6 +903,16 @@ def _validate_query(request: RAGQueryRequest):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Question cannot be empty")
     if get_rag_pipeline is None:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="RAG pipeline unavailable")
+    if request.matter_id and matters.get(request.matter_id) is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Matter not found")
+
+
+def _retrieval_filter(request: RAGQueryRequest) -> Optional[Dict[str, Any]]:
+    """The vector-store `where` clause: the caller's filter, narrowed to the matter if one is named."""
+    if not request.matter_id:
+        return request.filter_metadata
+    scope = {"matter_id": request.matter_id}
+    return {"$and": [request.filter_metadata, scope]} if request.filter_metadata else scope
 
 
 @app.post("/query", response_model=RAGQueryResponse)
@@ -800,9 +926,9 @@ async def query_documents(
         result = await get_rag_pipeline().query(
             question=request.question,
             num_documents=max(1, min(request.num_documents, 20)),
-            filter_metadata=request.filter_metadata
+            filter_metadata=_retrieval_filter(request)
         )
-        return _finalize_answer(request.question, current_user.username, result)
+        return _finalize_answer(request.question, current_user.username, result, request.matter_id)
     except HTTPException:
         raise
     except Exception as e:
@@ -833,14 +959,15 @@ async def query_documents_stream(
             async for event in get_rag_pipeline().stream_query(
                 question=request.question,
                 num_documents=max(1, min(request.num_documents, 20)),
-                filter_metadata=request.filter_metadata,
+                filter_metadata=_retrieval_filter(request),
             ):
                 if event["type"] == "sources":
                     payload = {"type": "sources", "sources": _source_dicts(event["sources"])}
                 elif event["type"] == "token":
                     payload = event
                 else:
-                    final = _finalize_answer(request.question, username, event["response"])
+                    final = _finalize_answer(request.question, username, event["response"],
+                                             request.matter_id)
                     payload = {"type": "done", "result": final.model_dump()}
                 yield json.dumps(payload, default=str) + "\n"
         except Exception as e:

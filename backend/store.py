@@ -3,7 +3,7 @@
 The vector store holds passages, `audit.db` holds the tamper-evident trail and
 `analytics.db` holds usage history. This database holds the operational records
 the application needs to look up quickly: the document registry today, and
-matters, feedback and throttling later.
+client matters, with feedback and throttling later.
 
 Connections are opened per call (as elsewhere in the codebase) and the database
 runs in WAL mode so readers never block the writer. Schema changes go in
@@ -50,6 +50,20 @@ MIGRATIONS: List[str] = [
     "CREATE INDEX IF NOT EXISTS idx_documents_upload_date ON documents(upload_date)",
     "CREATE INDEX IF NOT EXISTS idx_documents_matter ON documents(matter_id)",
     "CREATE INDEX IF NOT EXISTS idx_documents_uploader ON documents(uploaded_by)",
+    """
+    CREATE TABLE IF NOT EXISTS matters (
+        matter_id   TEXT PRIMARY KEY,
+        name        TEXT NOT NULL,
+        client      TEXT,
+        reference   TEXT NOT NULL,
+        status      TEXT NOT NULL DEFAULT 'open',
+        opened_date TEXT,
+        notes       TEXT,
+        created_by  TEXT,
+        created_at  TEXT NOT NULL
+    )
+    """,
+    "CREATE UNIQUE INDEX IF NOT EXISTS idx_matters_reference ON matters(lower(reference))",
 ]
 
 _init_lock = threading.Lock()

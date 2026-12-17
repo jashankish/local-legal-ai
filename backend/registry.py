@@ -42,7 +42,7 @@ def _record_from_metadata(doc_id: str, metadata: Dict[str, Any], chunk_count: in
         "word_count": metadata.get("word_count"),
         "chunk_count": chunk_count,
         "ingest_channel": metadata.get("ingest_channel"),
-        "matter_id": metadata.get("matter_id"),
+        "matter_id": metadata.get("matter_id") or None,
         "lookup_field": lookup_field,
     }
 
@@ -78,6 +78,22 @@ def remove(doc_id: str) -> None:
 def get(doc_id: str) -> Optional[Dict[str, Any]]:
     row = store.query_one("SELECT * FROM documents WHERE document_id = ?", (doc_id,))
     return _to_api(row) if row else None
+
+
+def set_matter(collection, doc_id: str, matter_id: Optional[str]) -> int:
+    """File a document under a matter (None removes it). Returns the passages re-tagged.
+
+    A metadata-only update: text and embeddings are untouched. The passages are
+    tagged too, so questions can be limited to a matter and `reconcile()` can
+    recover the assignment.
+    """
+    ids = chunk_ids(collection, doc_id)
+    for start in range(0, len(ids), 500):
+        batch = ids[start:start + 500]
+        # ChromaDB merges metadata on update and drops a key set to None.
+        collection.update(ids=batch, metadatas=[{"matter_id": matter_id}] * len(batch))
+    store.execute("UPDATE documents SET matter_id = ? WHERE document_id = ?", (matter_id, doc_id))
+    return len(ids)
 
 
 def lookup_filter(doc_id: str) -> Optional[Dict[str, str]]:

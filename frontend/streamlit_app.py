@@ -273,6 +273,8 @@ ACTIVITY_LABELS = {
     "audit.verify": "Audit checks", "audit.export": "Audit exports",
     "auth.password_change": "Password changes", "user.update": "User updates",
     "user.password_reset": "Password resets", "integration.test": "Integration tests",
+    "matter.create": "Matters opened", "matter.update": "Matter updates",
+    "matter.delete": "Matters deleted", "document.assign": "Documents filed",
 }
 
 
