@@ -1,208 +1,333 @@
 {
- "text": "SOFTWARE LICENSE AGREEMENT\n\nThis Software License Agreement is entered into as of 3 March 2027 by and between Northwind Systems, Inc., a Delaware corporation (\"Licensor\"), and Cobalt Health LLC (\"Licensee\").\n\nARTICLE I \u2014 DEFINITIONS\n\n1.1 \"Software\" means the computer programs identified in Exhibit A.\n1.2 \"Confidential Information\" means any non-public information.\n\nARTICLE II \u2014 GRANT OF LICENSE\n\n2.1 Grant. Licensor hereby grants to Licensee a non-exclusive license to use the Software.\n2.2 Restrictions. Licensee shall not, and shall not permit any third party to: (a) reverse engineer the Software; or (b) sublicense it.\n\nARTICLE III \u2014 FEES AND PAYMENT\n\n3.1 License Fee. Licensee agrees to pay Licensor an annual fee of US $120,000.00, payable\nwithin 45 days of invoice. Late amounts accrue interest at the rate of 1.5% per month.\n3.2 Taxes. Licensee is responsible for all sales taxes.\n\nARTICLE IV \u2014 TERM AND TERMINATION\n\n4.1 Term. This Agreement commences on the Effective Date and continues for three years, expiring on 2030-03-02.\n4.2 Termination for Cause. Either party may terminate this Agreement if the other party materially breaches it and fails to cure within 30 days.\n4.3 Effect. Upon termination, Licensee must destroy all copies of the Software no later than ten (10) business days thereafter.\n\nARTICLE V \u2014 LIMITATION OF LIABILITY\n\n5.1 IN NO EVENT WILL LICENSOR BE LIABLE FOR ANY INDIRECT DAMAGES. Licensor's aggregate liability shall not exceed the fees paid in the twelve (12) months preceding the claim.\n\nARTICLE VI \u2014 MISCELLANEOUS\n\n6.1 This Agreement is governed by the laws of the State of New York, without regard to conflicts of law principles.\n",
- "headings": [
-  "",
-  "1.1",
-  "1.2",
-  "2.1 Grant",
-  "2.2 Restrictions",
-  "3.1 License Fee",
-  "3.2 Taxes",
-  "4.1 Term",
-  "4.2 Termination for Cause",
-  "4.3 Effect",
-  "5.1",
-  "6.1"
- ],
- "sections": [
-  {
-   "title": null,
-   "text": "SOFTWARE LICENSE AGREEMENT This Software License Agreement is entered into as of 3 March 2027 by and between Northwind Systems, Inc., a Delaware corporation (\"Licensor\"), and Cobalt Health LLC (\"Licensee\")."
-  },
-  {
-   "title": "1.1",
-   "text": "ARTICLE I \u2014 DEFINITIONS 1.1 \"Software\" means the computer programs identified in Exhibit A."
-  },
-  {
-   "title": "1.2",
-   "text": "1.2 \"Confidential Information\" means any non-public information."
-  },
-  {
-   "title": "2.1 Grant",
-   "text": "ARTICLE II \u2014 GRANT OF LICENSE 2.1 Grant. Licensor hereby grants to Licensee a non-exclusive license to use the Software."
-  },
-  {
-   "title": "2.2 Restrictions",
-   "text": "2.2 Restrictions. Licensee shall not, and shall not permit any third party to: (a) reverse engineer the Software; or (b) sublicense it."
-  },
-  {
-   "title": "3.1 License Fee",
-   "text": "ARTICLE III \u2014 FEES AND PAYMENT 3.1 License Fee. Licensee agrees to pay Licensor an annual fee of US $120,000.00, payable within 45 days of invoice. Late amounts accrue interest at the rate of 1.5% per month."
-  },
-  {
-   "title": "3.2 Taxes",
-   "text": "3.2 Taxes. Licensee is responsible for all sales taxes."
-  },
-  {
-   "title": "4.1 Term",
-   "text": "ARTICLE IV \u2014 TERM AND TERMINATION 4.1 Term. This Agreement commences on the Effective Date and continues for three years, expiring on 2030-03-02."
-  },
-  {
-   "title": "4.2 Termination for Cause",
-   "text": "4.2 Termination for Cause. Either party may terminate this Agreement if the other party materially breaches it and fails to cure within 30 days."
-  },
-  {
-   "title": "4.3 Effect",
-   "text": "4.3 Effect. Upon termination, Licensee must destroy all copies of the Software no later than ten (10) business days thereafter."
-  },
-  {
-   "title": "5.1",
-   "text": "ARTICLE V \u2014 LIMITATION OF LIABILITY 5.1 IN NO EVENT WILL LICENSOR BE LIABLE FOR ANY INDIRECT DAMAGES. Licensor's aggregate liability shall not exceed the fees paid in the twelve (12) months preceding the claim."
-  },
-  {
-   "title": "6.1",
-   "text": "ARTICLE VI \u2014 MISCELLANEOUS 6.1 This Agreement is governed by the laws of the State of New York, without regard to conflicts of law principles."
+ "license_agreement.txt": {
+  "text": "SOFTWARE LICENSE AGREEMENT\n\nThis Software License Agreement is entered into as of 3 March 2027 by and between Northwind Systems, Inc., a Delaware corporation (\"Licensor\"), and Cobalt Health LLC (\"Licensee\").\n\nARTICLE I \u2014 DEFINITIONS\n\n1.1 \"Software\" means the computer programs identified in Exhibit A.\n1.2 \"Confidential Information\" means any non-public information.\n\nARTICLE II \u2014 GRANT OF LICENSE\n\n2.1 Grant. Licensor hereby grants to Licensee a non-exclusive license to use the Software.\n2.2 Restrictions. Licensee shall not, and shall not permit any third party to: (a) reverse engineer the Software; or (b) sublicense it.\n\nARTICLE III \u2014 FEES AND PAYMENT\n\n3.1 License Fee. Licensee agrees to pay Licensor an annual fee of US $120,000.00, payable\nwithin 45 days of invoice. Late amounts accrue interest at the rate of 1.5% per month.\n3.2 Taxes. Licensee is responsible for all sales taxes.\n\nARTICLE IV \u2014 TERM AND TERMINATION\n\n4.1 Term. This Agreement commences on the Effective Date and continues for three years, expiring on 2030-03-02.\n4.2 Termination for Cause. Either party may terminate this Agreement if the other party materially breaches it and fails to cure within 30 days.\n4.3 Effect. Upon termination, Licensee must destroy all copies of the Software no later than ten (10) business days thereafter.\n\nARTICLE V \u2014 LIMITATION OF LIABILITY\n\n5.1 IN NO EVENT WILL LICENSOR BE LIABLE FOR ANY INDIRECT DAMAGES. Licensor's aggregate liability shall not exceed the fees paid in the twelve (12) months preceding the claim.\n\nARTICLE VI \u2014 MISCELLANEOUS\n\n6.1 This Agreement is governed by the laws of the State of New York, without regard to conflicts of law principles.\n",
+  "headings": [
+   "",
+   "1.1",
+   "1.2",
+   "2.1 Grant",
+   "2.2 Restrictions",
+   "3.1 License Fee",
+   "3.2 Taxes",
+   "4.1 Term",
+   "4.2 Termination for Cause",
+   "4.3 Effect",
+   "5.1",
+   "6.1"
+  ],
+  "sections": [
+   {
+    "title": null,
+    "text": "SOFTWARE LICENSE AGREEMENT This Software License Agreement is entered into as of 3 March 2027 by and between Northwind Systems, Inc., a Delaware corporation (\"Licensor\"), and Cobalt Health LLC (\"Licensee\")."
+   },
+   {
+    "title": "1.1",
+    "text": "ARTICLE I \u2014 DEFINITIONS 1.1 \"Software\" means the computer programs identified in Exhibit A."
+   },
+   {
+    "title": "1.2",
+    "text": "1.2 \"Confidential Information\" means any non-public information."
+   },
+   {
+    "title": "2.1 Grant",
+    "text": "ARTICLE II \u2014 GRANT OF LICENSE 2.1 Grant. Licensor hereby grants to Licensee a non-exclusive license to use the Software."
+   },
+   {
+    "title": "2.2 Restrictions",
+    "text": "2.2 Restrictions. Licensee shall not, and shall not permit any third party to: (a) reverse engineer the Software; or (b) sublicense it."
+   },
+   {
+    "title": "3.1 License Fee",
+    "text": "ARTICLE III \u2014 FEES AND PAYMENT 3.1 License Fee. Licensee agrees to pay Licensor an annual fee of US $120,000.00, payable within 45 days of invoice. Late amounts accrue interest at the rate of 1.5% per month."
+   },
+   {
+    "title": "3.2 Taxes",
+    "text": "3.2 Taxes. Licensee is responsible for all sales taxes."
+   },
+   {
+    "title": "4.1 Term",
+    "text": "ARTICLE IV \u2014 TERM AND TERMINATION 4.1 Term. This Agreement commences on the Effective Date and continues for three years, expiring on 2030-03-02."
+   },
+   {
+    "title": "4.2 Termination for Cause",
+    "text": "4.2 Termination for Cause. Either party may terminate this Agreement if the other party materially breaches it and fails to cure within 30 days."
+   },
+   {
+    "title": "4.3 Effect",
+    "text": "4.3 Effect. Upon termination, Licensee must destroy all copies of the Software no later than ten (10) business days thereafter."
+   },
+   {
+    "title": "5.1",
+    "text": "ARTICLE V \u2014 LIMITATION OF LIABILITY 5.1 IN NO EVENT WILL LICENSOR BE LIABLE FOR ANY INDIRECT DAMAGES. Licensor's aggregate liability shall not exceed the fees paid in the twelve (12) months preceding the claim."
+   },
+   {
+    "title": "6.1",
+    "text": "ARTICLE VI \u2014 MISCELLANEOUS 6.1 This Agreement is governed by the laws of the State of New York, without regard to conflicts of law principles."
+   }
+  ],
+  "obligations": {
+   "obligations": [
+    {
+     "party": "Licensee",
+     "type": "Prohibition",
+     "category": "Other",
+     "text": "Licensee shall not, and shall not permit any third party to: (a) reverse engineer the Software;",
+     "amounts": [],
+     "rates": [],
+     "periods": [],
+     "dates": [],
+     "section": "2.2 Restrictions",
+     "confidence": "medium"
+    },
+    {
+     "party": "Licensee",
+     "type": "Obligation",
+     "category": "Payment",
+     "text": "Licensee agrees to pay Licensor an annual fee of US $120,000.00, payable within 45 days of invoice.",
+     "amounts": [
+      "$120,000.00"
+     ],
+     "rates": [],
+     "periods": [
+      "45 days"
+     ],
+     "dates": [],
+     "section": "3.1 License Fee",
+     "confidence": "high"
+    },
+    {
+     "party": null,
+     "type": "Term",
+     "category": "Payment",
+     "text": "Late amounts accrue interest at the rate of 1.5% per month.",
+     "amounts": [],
+     "rates": [
+      "1.5%"
+     ],
+     "periods": [],
+     "dates": [],
+     "section": "3.1 License Fee",
+     "confidence": "medium"
+    },
+    {
+     "party": "Licensee",
+     "type": "Obligation",
+     "category": "Other",
+     "text": "Licensee is responsible for all sales taxes.",
+     "amounts": [],
+     "rates": [],
+     "periods": [],
+     "dates": [],
+     "section": "3.2 Taxes",
+     "confidence": "medium"
+    },
+    {
+     "party": null,
+     "type": "Term",
+     "category": "Termination",
+     "text": "This Agreement commences on the Effective Date and continues for three years, expiring on 2030-03-02.",
+     "amounts": [],
+     "rates": [],
+     "periods": [
+      "three years"
+     ],
+     "dates": [
+      "2030-03-02"
+     ],
+     "section": "4.1 Term",
+     "confidence": "medium"
+    },
+    {
+     "party": "Either party",
+     "type": "Right",
+     "category": "Termination",
+     "text": "Either party may terminate this Agreement if the other party materially breaches it and fails to cure within 30 days.",
+     "amounts": [],
+     "rates": [],
+     "periods": [
+      "30 days"
+     ],
+     "dates": [],
+     "section": "4.2 Termination for Cause",
+     "confidence": "high"
+    },
+    {
+     "party": "Licensee",
+     "type": "Obligation",
+     "category": "Termination",
+     "text": "Upon termination, Licensee must destroy all copies of the Software no later than ten (10) business days thereafter.",
+     "amounts": [],
+     "rates": [],
+     "periods": [
+      "ten (10) business days"
+     ],
+     "dates": [],
+     "section": "4.3 Effect",
+     "confidence": "high"
+    },
+    {
+     "party": "Licensor",
+     "type": "Prohibition",
+     "category": "Liability",
+     "text": "IN NO EVENT WILL LICENSOR BE LIABLE FOR ANY INDIRECT DAMAGES.",
+     "amounts": [],
+     "rates": [],
+     "periods": [],
+     "dates": [],
+     "section": "5.1",
+     "confidence": "medium"
+    },
+    {
+     "party": "Licensor",
+     "type": "Prohibition",
+     "category": "Liability",
+     "text": "Licensor's aggregate liability shall not exceed the fees paid in the twelve (12) months preceding the claim.",
+     "amounts": [],
+     "rates": [],
+     "periods": [
+      "twelve (12) months"
+     ],
+     "dates": [],
+     "section": "5.1",
+     "confidence": "high"
+    }
+   ],
+   "key_dates": [
+    {
+     "date": "2027-03-03",
+     "text": "SOFTWARE LICENSE AGREEMENT This Software License Agreement is entered into as of 3 March 2027 by and between Northwind Systems, Inc., a Delaware corporation (\"Licensor\"), and Cobalt Health LLC (\"Licensee\").",
+     "section": null
+    },
+    {
+     "date": "2030-03-02",
+     "text": "This Agreement commences on the Effective Date and continues for three years, expiring on 2030-03-02.",
+     "section": "4.1 Term"
+    }
+   ],
+   "governing_law": [
+    "State of New York"
+   ]
   }
- ],
- "obligations": {
-  "obligations": [
+ },
+ "distribution_agreement.txt": {
+  "text": "EXCLUSIVE DISTRIBUTION AGREEMENT\n\nThis Agreement is made between Aurelia Foods Ltd. (the \"Manufacturer\") and Brightway Trading GmbH (the \"Distributor\") (each a \"Party\").\n\n1. Appointment. The Manufacturer appoints the Distributor. The Distributor shall not sell competing goods.\n\n2. Minimum Purchases. The Distributor shall purchase goods worth at least \u20ac250,000 in each contract year. The Manufacturer may terminate if the minimum is missed.\n\n3. Payment. The Distributor shall pay each invoice within sixty days. A rebate of GBP 4,500.00 is due from the Manufacturer every twelve months.\n\n4. Term. This Agreement continues for five years unless either Party gives ninety (90) days notice. The Agreement shall renew automatically.\n",
+  "headings": [
+   "",
+   "1. Appointment",
+   "2. Minimum Purchases",
+   "3. Payment",
+   "4. Term"
+  ],
+  "sections": [
    {
-    "party": "Licensee",
-    "type": "Prohibition",
-    "category": "Other",
-    "text": "Licensee shall not, and shall not permit any third party to: (a) reverse engineer the Software;",
-    "amounts": [],
-    "rates": [],
-    "periods": [],
-    "dates": [],
-    "section": "2.2 Restrictions",
-    "confidence": "medium"
+    "title": null,
+    "text": "EXCLUSIVE DISTRIBUTION AGREEMENT This Agreement is made between Aurelia Foods Ltd. (the \"Manufacturer\") and Brightway Trading GmbH (the \"Distributor\") (each a \"Party\")."
    },
    {
-    "party": "Licensee",
-    "type": "Obligation",
-    "category": "Payment",
-    "text": "Licensee agrees to pay Licensor an annual fee of US $120,000.00, payable within 45 days of invoice.",
-    "amounts": [
-     "$120,000.00"
-    ],
-    "rates": [],
-    "periods": [
-     "45 days"
-    ],
-    "dates": [],
-    "section": "3.1 License Fee",
-    "confidence": "high"
+    "title": "1. Appointment",
+    "text": "1. Appointment. The Manufacturer appoints the Distributor. The Distributor shall not sell competing goods."
    },
    {
-    "party": null,
-    "type": "Term",
-    "category": "Payment",
-    "text": "Late amounts accrue interest at the rate of 1.5% per month.",
-    "amounts": [],
-    "rates": [
-     "1.5%"
-    ],
-    "periods": [],
-    "dates": [],
-    "section": "3.1 License Fee",
-    "confidence": "medium"
+    "title": "2. Minimum Purchases",
+    "text": "2. Minimum Purchases. The Distributor shall purchase goods worth at least \u20ac250,000 in each contract year. The Manufacturer may terminate if the minimum is missed."
    },
    {
-    "party": "Licensee",
-    "type": "Obligation",
-    "category": "Other",
-    "text": "Licensee is responsible for all sales taxes.",
-    "amounts": [],
-    "rates": [],
-    "periods": [],
-    "dates": [],
-    "section": "3.2 Taxes",
-    "confidence": "medium"
+    "title": "3. Payment",
+    "text": "3. Payment. The Distributor shall pay each invoice within sixty days. A rebate of GBP 4,500.00 is due from the Manufacturer every twelve months."
    },
    {
-    "party": null,
-    "type": "Term",
-    "category": "Termination",
-    "text": "This Agreement commences on the Effective Date and continues for three years, expiring on 2030-03-02.",
-    "amounts": [],
-    "rates": [],
-    "periods": [],
-    "dates": [
-     "2030-03-02"
-    ],
-    "section": "4.1 Term",
-    "confidence": "medium"
-   },
-   {
-    "party": "Either party",
-    "type": "Right",
-    "category": "Termination",
-    "text": "Either party may terminate this Agreement if the other party materially breaches it and fails to cure within 30 days.",
-    "amounts": [],
-    "rates": [],
-    "periods": [
-     "30 days"
-    ],
-    "dates": [],
-    "section": "4.2 Termination for Cause",
-    "confidence": "high"
-   },
-   {
-    "party": "Licensee",
-    "type": "Obligation",
-    "category": "Termination",
-    "text": "Upon termination, Licensee must destroy all copies of the Software no later than ten (10) business days thereafter.",
-    "amounts": [],
-    "rates": [],
-    "periods": [
-     "ten (10) business days"
-    ],
-    "dates": [],
-    "section": "4.3 Effect",
-    "confidence": "high"
-   },
-   {
-    "party": "Licensor",
-    "type": "Prohibition",
-    "category": "Liability",
-    "text": "IN NO EVENT WILL LICENSOR BE LIABLE FOR ANY INDIRECT DAMAGES.",
-    "amounts": [],
-    "rates": [],
-    "periods": [],
-    "dates": [],
-    "section": "5.1",
-    "confidence": "medium"
-   },
-   {
-    "party": "Licensor",
-    "type": "Prohibition",
-    "category": "Liability",
-    "text": "Licensor's aggregate liability shall not exceed the fees paid in the twelve (12) months preceding the claim.",
-    "amounts": [],
-    "rates": [],
-    "periods": [
-     "twelve (12) months"
-    ],
-    "dates": [],
-    "section": "5.1",
-    "confidence": "high"
+    "title": "4. Term",
+    "text": "4. Term. This Agreement continues for five years unless either Party gives ninety (90) days notice. The Agreement shall renew automatically."
    }
   ],
-  "key_dates": [
-   {
-    "date": "2027-03-03",
-    "text": "SOFTWARE LICENSE AGREEMENT This Software License Agreement is entered into as of 3 March 2027 by and between Northwind Systems, Inc., a Delaware corporation (\"Licensor\"), and Cobalt Health LLC (\"Licensee\").",
-    "section": null
-   },
-   {
-    "date": "2030-03-02",
-    "text": "This Agreement commences on the Effective Date and continues for three years, expiring on 2030-03-02.",
-    "section": "4.1 Term"
-   }
-  ],
-  "governing_law": [
-   "State of New York"
-  ]
+  "obligations": {
+   "obligations": [
+    {
+     "party": "Distributor",
+     "type": "Prohibition",
+     "category": "Other",
+     "text": "The Distributor shall not sell competing goods.",
+     "amounts": [],
+     "rates": [],
+     "periods": [],
+     "dates": [],
+     "section": "1. Appointment",
+     "confidence": "medium"
+    },
+    {
+     "party": "Distributor",
+     "type": "Obligation",
+     "category": "Payment",
+     "text": "The Distributor shall purchase goods worth at least \u20ac250,000 in each contract year.",
+     "amounts": [
+      "\u20ac250,000"
+     ],
+     "rates": [],
+     "periods": [],
+     "dates": [],
+     "section": "2. Minimum Purchases",
+     "confidence": "high"
+    },
+    {
+     "party": "Distributor",
+     "type": "Obligation",
+     "category": "Payment",
+     "text": "The Distributor shall pay each invoice within sixty days.",
+     "amounts": [],
+     "rates": [],
+     "periods": [
+      "sixty days"
+     ],
+     "dates": [],
+     "section": "3. Payment",
+     "confidence": "high"
+    },
+    {
+     "party": null,
+     "type": "Obligation",
+     "category": "Payment",
+     "text": "A rebate of GBP 4,500.00 is due from the Manufacturer every twelve months.",
+     "amounts": [
+      "GBP 4,500.00"
+     ],
+     "rates": [],
+     "periods": [
+      "twelve months"
+     ],
+     "dates": [],
+     "section": "3. Payment",
+     "confidence": "medium"
+    },
+    {
+     "party": null,
+     "type": "Term",
+     "category": "Notice",
+     "text": "This Agreement continues for five years unless either Party gives ninety (90) days notice.",
+     "amounts": [],
+     "rates": [],
+     "periods": [
+      "five years",
+      "ninety (90) days"
+     ],
+     "dates": [],
+     "section": "4. Term",
+     "confidence": "medium"
+    },
+    {
+     "party": null,
+     "type": "Obligation",
+     "category": "Termination",
+     "text": "The Agreement shall renew automatically.",
+     "amounts": [],
+     "rates": [],
+     "periods": [],
+     "dates": [],
+     "section": "4. Term",
+     "confidence": "low"
+    }
+   ],
+   "key_dates": [],
+   "governing_law": []
+  }
  }
 }

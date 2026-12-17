@@ -17,12 +17,27 @@ _ROLES = (
     "Seller|Lender|Borrower|Contractor|Consultant|Vendor|Supplier|Customer|Guarantor|Lessor|Lessee|"
     "Recipient|Discloser|Receiving Party|Disclosing Party"
 )
-_PARTY = re.compile(
-    rf"\b(?:{_ROLES}|{_ROLES.upper()})\b"
+_PARTY_PATTERN = (
     r"|\b(?i:either|each|neither|the other|the receiving|the disclosing|both) (?i:party|parties)\b"
     r"|\b(?i:the parties)\b"
     rf"|\b(?:[A-Z][A-Za-z&'\-]+\s){{1,5}}{ORG_SUFFIX}"
 )
+
+# (the "Distributor") - how an agreement names the parties it is between.
+_DEFINED = re.compile(r'\(\s*(?:the\s+|each,?\s+(?:a|an)\s+)?["“]([A-Z][A-Za-z\- ]{1,30}?)["”]\s*\)')
+_NOT_PARTIES = {"Agreement", "Lease", "Contract", "Term", "Effective Date", "Services", "Software", "Premises",
+                "Property", "Goods", "Products", "Equipment", "Work", "Fee", "Deposit", "Notice", "License",
+                "Order", "Plan", "Policy", "Territory", "Business", "Party", "Parties", "SOW",
+                "Statement of Work", "Confidential Information"}
+
+
+def _party_pattern(sections: List[Dict[str, Any]]) -> re.Pattern:
+    """The usual contract roles, plus the names this document gives its own parties."""
+    defined = [name for section in sections if " between " in section["text"]
+               for name in _DEFINED.findall(section["text"]) if name not in _NOT_PARTIES]
+    names = "|".join([_ROLES, _ROLES.upper()] + [re.escape(n) for n in dict.fromkeys(defined)])
+    return re.compile(rf"\b(?:{names})\b" + _PARTY_PATTERN)
+
 
 # The earliest of these decides what kind of statement the sentence is; on a tie
 # the one listed first wins.
@@ -41,7 +56,7 @@ _CATEGORIES = [
     ("Liability", r"liab|indemnif|hold harmless|damages"),
     ("Confidentiality", r"confidential|disclos"),
     ("Restriction", r"solicit|compete|assign|sublet|use the premises"),
-    ("Payment", r"\bpa(?:y|id|yment|yable)|\bfees?\b|\brent\b|salary|retainer|invoic|deposit|billed|interest|bonus|\$"),
+    ("Payment", r"\bpa(?:y|id|yment|yable)|\bfees?\b|\brent\b|salary|retainer|invoic|deposit|billed|interest|bonus|rebate|purchase price|[$€£]"),
     ("Notice", r"\bnotices?\b|notif"),
 ]
 
@@ -107,9 +122,9 @@ def _kind(sentence: str):
     return kind, subject_end
 
 
-def _party(subject: str) -> Optional[str]:
+def _party(subject: str, pattern: re.Pattern) -> Optional[str]:
     """The party named closest before the verb, which is its grammatical subject in these clauses."""
-    matches = list(_PARTY.finditer(subject))
+    matches = list(pattern.finditer(subject))
     if not matches:
         return None
     name = matches[-1].group(0)
@@ -127,6 +142,7 @@ def extract(sections: List[Dict[str, Any]]) -> Dict[str, Any]:
     dates: List[Dict[str, Any]] = []
     laws: List[str] = []
     seen = set()
+    parties = _party_pattern(sections)
     for section in sections:
         title = section.get("title")
         laws.extend(f"{m.group(1)} of {m.group(2)}" for m in GOVERNING_LAW.finditer(section["text"]))
@@ -152,7 +168,7 @@ def extract(sections: List[Dict[str, Any]]) -> Dict[str, Any]:
             if sentence.startswith(("WHEREAS", "NOW THEREFORE", "IN WITNESS")) or (
                     title is None and re.search(r"\b(?:entered into|made(?: effective)?) (?:on|as of)\b", sentence)):
                 continue
-            party = _party(sentence[:subject_end]) if kind else None
+            party = _party(sentence[:subject_end], parties) if kind else None
             category = next((name for name, pattern in _CATEGORIES
                              if re.search(pattern, f"{sentence} {title or ''}", re.IGNORECASE)), "Other")
             rows.append({

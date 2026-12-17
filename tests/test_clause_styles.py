@@ -54,3 +54,18 @@ def test_wrapped_cross_references_do_not_start_clauses():
     chunks = Chunker().chunk_legal_document(wrapped, {})
     assert [c["metadata"].get("section_title") for c in chunks] == [
         None, "Section 1. Orders", "Section 2. Cancellation", "Section 3. Fees"]
+
+
+def test_parties_amounts_and_periods_in_a_distribution_agreement():
+    path = os.path.join(os.path.dirname(FIXTURE), "distribution_agreement.txt")
+    with open(path, encoding="utf-8") as handle:
+        chunks = Chunker().chunk_legal_document(handle.read(), {})
+    sections = reassemble_sections([f"{i:04d}" for i in range(len(chunks))], [c["text"] for c in chunks],
+                                   [c["metadata"] for c in chunks])
+    rows = {r["text"]: r for r in obligations.extract(sections)["obligations"]}
+    purchase = rows["The Distributor shall purchase goods worth at least €250,000 in each contract year."]
+    assert (purchase["party"], purchase["amounts"]) == ("Distributor", ["€250,000"])
+    assert rows["The Distributor shall pay each invoice within sixty days."]["periods"] == ["sixty days"]
+    rebate = next(r for text, r in rows.items() if text.startswith("A rebate"))
+    assert rebate["amounts"] == ["GBP 4,500.00"] and rebate["periods"] == ["twelve months"]
+    assert rows["The Agreement shall renew automatically."]["party"] is None, "the agreement is not a party"

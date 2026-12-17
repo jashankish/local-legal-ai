@@ -40,10 +40,18 @@ export function sectionTitle(text) {
   return section.startsWith("IN WITNESS WHEREOF") ? "Signatures" : "";
 }
 
+// Tried in order; the first that finds at least two headings is used.
+const PATTERNS = [BOUNDARY, String.raw`\n\s*\d+\.\s+`, String.raw`\n\s*[A-Z]\.\s+`, String.raw`\n\s*\([a-z]\)\s+`,
+  String.raw`\n\s*\(\d+\)\s+`, String.raw`\nWHEREAS,`, String.raw`\nNOW THEREFORE,`, String.raw`\nIN WITNESS WHEREOF,`];
+
 /** Split text clause by clause. */
 export function splitIntoClauses(text) {
   const clean = text.replace(/[ \t\r\f\v]+/g, " ").replace(/\n\s*\n+/g, "\n\n").trim();
-  const positions = [...clean.matchAll(new RegExp(BOUNDARY, "g"))].map((match) => match.index);
+  let positions = [];
+  for (const pattern of PATTERNS) {
+    positions = [...clean.matchAll(new RegExp(pattern, "g"))].map((match) => match.index);
+    if (positions.length >= 2) break;
+  }
 
   if (positions.length < 2) {
     // No clause structure: fall back to paragraphs, then to the whole text.

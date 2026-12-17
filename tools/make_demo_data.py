@@ -472,12 +472,12 @@ def build_calendar(documents, tables):
     return {"entries": entries, "expected": to_ics(entries, "Key dates", datetime(2026, 1, 2, 3, 4, 5))}
 
 
-def build_clauses(embedder):
-    """A contract in another house style (ARTICLE / 4.1), as the product reads it.
+def build_clauses(embedder, fixture):
+    """A contract in another house style, as the product reads it.
 
     tools/selftest.mjs holds the browser's clause splitting and obligations to this.
     """
-    with open(os.path.join(ROOT, "tests", "fixtures", "license_agreement.txt"), encoding="utf-8") as handle:
+    with open(os.path.join(ROOT, "tests", "fixtures", fixture), encoding="utf-8") as handle:
         text = handle.read()
     chunks = embedder.chunk_legal_document(text, {})
     sections = reassemble_sections(
@@ -543,7 +543,8 @@ def main():
         "entities.json": build_entities(passages),
         "obligations.json": tables,
         "calendar.json": build_calendar(documents, tables),
-        "clauses.json": build_clauses(embedder),
+        "clauses.json": {name: build_clauses(embedder, name)
+                         for name in ("license_agreement.txt", "distribution_agreement.txt")},
         "compare.json": build_compare(embedder, documents, passages),
         "analytics.json": build_analytics(documents, passages),
         "audit.json": build_audit(documents),

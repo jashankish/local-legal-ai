@@ -11,10 +11,17 @@ from typing import Dict, Iterable, List
 ORG_SUFFIX = r"(?:LLC|L\.L\.C\.|Inc\.?|Incorporated|Corporation|Corp\.?|LLP|PLLC|Ltd\.?|LP|Co\.)"
 ORGANIZATION = re.compile(rf"\b((?:[A-Z][A-Za-z&'\-]+\s){{1,5}}{ORG_SUFFIX})(?=[\s,.;)]|$)")
 DEFINED_TERM = re.compile(r'\(\s*(?:the\s+)?["“]([A-Z][A-Za-z\s\-]{1,40})["”]\s*\)')
-MONEY = re.compile(r"\$\s?\d[\d,]*(?:\.\d{2})?(?:\s?(?:million|billion|thousand))?", re.IGNORECASE)
+MONEY = re.compile(
+    r"(?:[$€£]|\b(?:USD|EUR|GBP|CHF|CAD|AUD))\s?\d[\d,]*(?:\.\d{2})?(?:\s?(?:million|billion|thousand))?",
+    re.IGNORECASE,
+)
+# "thirty", "forty-five", "ninety": periods are often written out with no numeral.
+_NUMBER_WORD = (r"(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|"
+                r"eighteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)")
 DURATION = re.compile(
     r"\b(?:[a-z\-]+\s)?\(\d+\)\s(?:business\s|calendar\s)?(?:day|week|month|year)s?\b"
-    r"|\b\d+\s(?:business\s|calendar\s)?(?:day|week|month|year)s?\b",
+    r"|\b\d+\s(?:business\s|calendar\s)?(?:day|week|month|year)s?\b"
+    rf"|\b{_NUMBER_WORD}(?:-{_NUMBER_WORD})?\s(?:business\s|calendar\s)?(?:day|week|month|year)s?\b",
     re.IGNORECASE,
 )
 PERCENT = re.compile(r"\b\d+(?:\.\d+)?\s?%|\b(?:[a-z\-]+\s)?\(\d+(?:\.\d+)?%\)\s?percent|\b\d+(?:\.\d+)?\spercent\b",

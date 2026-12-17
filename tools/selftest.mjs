@@ -79,17 +79,16 @@ console.log("\nObligations match the Python extractor");
   }
 }
 
-console.log("\nA contract headed ARTICLE / 4.1 reads the same as in Python");
-{
-  const { text, headings, sections, obligations } = await readJson("clauses.json");
-  const clauses = splitIntoClauses(text);
+console.log("\nContracts in other house styles read the same as in Python");
+for (const [name, { text, headings, sections, obligations }] of Object.entries(await readJson("clauses.json"))) {
   const words = (value) => value.split(/\s+/).filter(Boolean).join(" ");
-  check("the same clauses", canonical(clauses.map(words)) === canonical(sections.map((s) => s.text)),
+  const clauses = splitIntoClauses(text);
+  check(`${name}: the same clauses`, canonical(clauses.map(words)) === canonical(sections.map((s) => s.text)),
     `python ${sections.length}, js ${clauses.length}`);
-  check("cited by the same headings", canonical(clauses.map(sectionTitle)) === canonical(headings),
+  check(`${name}: cited by the same headings`, canonical(clauses.map(sectionTitle)) === canonical(headings),
     `python ${canonical(headings)}\n          js     ${canonical(clauses.map(sectionTitle))}`);
   const actual = extractObligations(sections);
-  check("with the same obligations, dates and governing law", canonical(actual) === canonical(obligations),
+  check(`${name}: the same obligations, dates and governing law`, canonical(actual) === canonical(obligations),
     `python ${canonical(obligations).slice(0, 600)}\n          js     ${canonical(actual).slice(0, 600)}`);
 }
 

@@ -12,13 +12,27 @@ const ROLES =
   "Recipient|Discloser|Receiving Party|Disclosing Party";
 // "either" -> "[Ee][Ii]...": only parts of the party pattern ignore case.
 const anyCase = (words) => words.replace(/[a-z]/g, (c) => `[${c.toUpperCase()}${c}]`);
-const PARTY = new RegExp(
-  `\\b(?:${ROLES}|${ROLES.toUpperCase()})\\b` +
-  `|\\b(?:${anyCase("either|each|neither|the other|the receiving|the disclosing|both")}) (?:${anyCase("party|parties")})\\b` +
+// (the "Distributor") - how an agreement names the parties it is between.
+const DEFINED = /\(\s*(?:the\s+|each,?\s+(?:a|an)\s+)?["“]([A-Z][A-Za-z\- ]{1,30}?)["”]\s*\)/g;
+const NOT_PARTIES = new Set(["Agreement", "Lease", "Contract", "Term", "Effective Date", "Services", "Software",
+  "Premises", "Property", "Goods", "Products", "Equipment", "Work", "Fee", "Deposit", "Notice", "License",
+  "Order", "Plan", "Policy", "Territory", "Business", "Party", "Parties", "SOW", "Statement of Work",
+  "Confidential Information"]);
+
+/** The usual contract roles, plus the names this document gives its own parties. */
+function partyPattern(sections) {
+  const defined = sections.filter((section) => section.text.includes(" between "))
+    .flatMap((section) => [...section.text.matchAll(DEFINED)].map((match) => match[1]))
+    .filter((name) => !NOT_PARTIES.has(name));
+  const names = [ROLES, ROLES.toUpperCase(), ...new Set(defined)].join("|");
+  return new RegExp(
+    `\\b(?:${names})\\b` +
+    `|\\b(?:${anyCase("either|each|neither|the other|the receiving|the disclosing|both")}) (?:${anyCase("party|parties")})\\b` +
   `|\\b${anyCase("the parties")}\\b` +
   `|\\b(?:[A-Z][A-Za-z&'\\-]+\\s){1,5}${ORG_SUFFIX}`,
-  "g",
-);
+    "g",
+  );
+}
 
 const MODALS = [
   ["Prohibition", new RegExp(String.raw`\b(?:shall|may|must|will) not\b|\bneither party\b.*?\b(?:shall|may|will)\b`
@@ -33,7 +47,7 @@ const CATEGORIES = [
   ["Liability", /liab|indemnif|hold harmless|damages/i],
   ["Confidentiality", /confidential|disclos/i],
   ["Restriction", /solicit|compete|assign|sublet|use the premises/i],
-  ["Payment", /\bpa(?:y|id|yment|yable)|\bfees?\b|\brent\b|salary|retainer|invoic|deposit|billed|interest|bonus|\$/i],
+  ["Payment", /\bpa(?:y|id|yment|yable)|\bfees?\b|\brent\b|salary|retainer|invoic|deposit|billed|interest|bonus|rebate|purchase price|[$€£]/i],
   ["Notice", /\bnotices?\b|notif/i],
 ];
 
@@ -96,8 +110,8 @@ function kindOf(sentence) {
   return best || { kind: null, subjectEnd: 0 };
 }
 
-function partyOf(subject) {
-  const matches = [...subject.matchAll(PARTY)];
+function partyOf(subject, pattern) {
+  const matches = [...subject.matchAll(pattern)];
   if (!matches.length) return null;
   const name = matches[matches.length - 1][0];
   if (name === name.toUpperCase()) {
@@ -112,6 +126,7 @@ export function extractObligations(sections) {
   const dates = [];
   const laws = [];
   const seen = new Set();
+  const parties = partyPattern(sections);
   for (const { title = null, text } of sections) {
     for (const match of text.matchAll(GOVERNING_LAW)) laws.push(`${match[1]} of ${match[2]}`);
     for (const sentence of splitSentences(withoutHeading(text, title))) {
@@ -131,7 +146,7 @@ export function extractObligations(sections) {
       if (kind !== "Obligation" && kind !== "Prohibition" && !hasValues) continue;
       if (/^(WHEREAS|NOW THEREFORE|IN WITNESS)/.test(sentence) ||
           (!title && /\b(?:entered into|made(?: effective)?) (?:on|as of)\b/.test(sentence))) continue;
-      const party = kind ? partyOf(sentence.slice(0, subjectEnd)) : null;
+      const party = kind ? partyOf(sentence.slice(0, subjectEnd), parties) : null;
       const category = (CATEGORIES.find(([, pattern]) =>
         pattern.test(`${sentence} ${title || ""}`)) || ["Other"])[0];
       obligations.push({
