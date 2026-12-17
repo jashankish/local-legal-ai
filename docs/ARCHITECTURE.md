@@ -52,6 +52,8 @@ FastAPI application. Key endpoints:
 | `POST /query` | RAG answer with sources, citations, confidence and generation mode |
 | `POST /query/stream` | Same answer as NDJSON events: `sources`, `token`…, `done` (or `error`) |
 | `POST /documents/query` | Same answer in a flattened shape (legacy clients) |
+| `POST /answers/{query_id}/feedback` | Rate an answer you asked for, with an optional note |
+| `GET /analytics/feedback` | Rating totals and the unhelpful answers to review (admin) |
 | `GET /health` | API, ChromaDB and model-server status |
 | `GET /analytics/usage` | Query volume, query-type mix, document intake (admin) |
 | `GET /analytics/performance` | Latency / retrieval-quality distributions, tuning suggestions (admin) |
@@ -85,7 +87,7 @@ recomputes the chain and returns the first altered row. Writes are serialised by
 a lock and never raise into the request path. Disable with `ENABLE_AUDIT_LOGGING=false`.
 
 Audited actions: `auth.login` (success / failure / denied / locked), `auth.password_change`, `user.create`, `user.update`, `user.password_reset`, `document.upload`,
-`document.delete`, `document.assign`, `matter.create`, `matter.update`, `matter.delete`, `query.ask` (question, query type, answer mode, documents
+`document.delete`, `document.assign`, `query.feedback` (rating only, never the note), `matter.create`, `matter.update`, `matter.delete`, `query.ask` (question, query type, answer mode, documents
 consulted), `analytics.export`, `audit.verify`, `audit.export`, `access.ip_denied`.
 
 ### Ingestion — `ingest_document()` in `backend/app.py`

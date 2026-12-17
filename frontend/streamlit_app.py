@@ -281,6 +281,7 @@ ACTIVITY_LABELS = {
     "user.password_reset": "Password resets", "integration.test": "Integration tests",
     "matter.create": "Matters opened", "matter.update": "Matter updates",
     "matter.delete": "Matters deleted", "document.assign": "Documents filed",
+    "query.feedback": "Answers rated",
 }
 
 
@@ -781,7 +782,8 @@ def show_analytics_dashboard():
         "⚡ Performance", 
         "🔗 Similarity Analysis", 
         "👥 User Activity",
-        "📋 Reports"
+        "📋 Reports",
+        "💬 Feedback"
     ])
     
     with analytics_tabs[0]:
@@ -798,6 +800,9 @@ def show_analytics_dashboard():
     
     with analytics_tabs[4]:
         show_analytics_reports()
+
+    with analytics_tabs[5]:
+        show_feedback_analytics()
 
 def show_usage_analytics():
     """Display usage analytics."""
@@ -1459,10 +1464,69 @@ def show_enhanced_chat():
                 within = f" · searched only {entry['scope']}" if entry.get("scope") else ""
                 st.caption(f"Asked at: {entry['timestamp'].strftime('%Y-%m-%d %H:%M:%S')}{within}")
                 display_enhanced_query_result(entry['result'], include_suggestions, highlight_entities, entry_id=f"entry_{entry.get('timestamp', datetime.now()).strftime('%Y%m%d_%H%M%S_%f')}")
+                show_feedback_controls(entry)
         
         if st.button("🗑️ Clear Chat History", key="clear_enhanced_chat"):
             st.session_state.chat_history = []
             st.rerun()
+
+def send_feedback(entry: Dict, rating: str, note: Optional[str] = None):
+    response = requests.post(f"{BACKEND_URL}/answers/{entry['result']['query_id']}/feedback",
+                             headers=auth_headers(), json={"rating": rating, "note": note}, timeout=15)
+    if response.status_code == 200:
+        entry["rating"] = rating
+        entry["note_saved"] = bool(note)
+        st.rerun()
+    else:
+        st.error(api_error(response))
+
+
+def show_feedback_controls(entry: Dict):
+    """Thumbs up or down under an answer, with an optional note on what was wrong."""
+    query_id = entry["result"].get("query_id")
+    if not query_id:
+        return
+    rating = entry.get("rating")
+    st.markdown("**Was this answer helpful?**")
+    up, down, _ = st.columns([1, 1, 4])
+    if up.button("👍 Yes", key=f"helpful_{query_id}", type="primary" if rating == "helpful" else "secondary"):
+        send_feedback(entry, "helpful")
+    if down.button("👎 No", key=f"unhelpful_{query_id}",
+                   type="primary" if rating == "unhelpful" else "secondary"):
+        send_feedback(entry, "unhelpful")
+    if rating == "unhelpful":
+        note = st.text_input("What was wrong or missing? (optional)", key=f"note_{query_id}", max_chars=1000)
+        if st.button("Save note", key=f"save_note_{query_id}", disabled=not note):
+            send_feedback(entry, "unhelpful", note)
+        if entry.get("note_saved"):
+            st.caption("Note saved. Administrators can see it under Analytics → Feedback.")
+    elif rating == "helpful":
+        st.caption("Thanks — recorded.")
+
+
+def show_feedback_analytics():
+    """Which answers people rated, and the ones that need a look."""
+    st.subheader("💬 Answer Feedback")
+    response = requests.get(f"{BACKEND_URL}/analytics/feedback", headers=auth_headers(), timeout=15)
+    if response.status_code != 200:
+        st.error(api_error(response))
+        return
+    data = response.json()["data"]
+    rated = data["helpful"] + data["unhelpful"]
+    col1, col2, col3 = st.columns(3)
+    col1.metric("👍 Helpful", data["helpful"])
+    col2.metric("👎 Unhelpful", data["unhelpful"])
+    col3.metric("Rated helpful", f"{data['helpful'] / rated:.0%}" if rated else "—")
+    if data["needs_review"]:
+        st.markdown("#### Answers to review")
+        st.dataframe(pd.DataFrame([{
+            "When (UTC)": r["rated_at"].replace("T", " ")[:16], "User": r["username"],
+            "Question": r["question"], "What was wrong": r["note"] or "",
+        } for r in data["needs_review"]]), width="stretch", hide_index=True)
+    else:
+        st.caption("No answer has been rated unhelpful." if rated else
+                   "No ratings yet. Users can rate answers on the Ask Documents page.")
+
 
 def answer_mode_caption(result: Dict) -> str:
     """One-line note on how an answer was produced."""
