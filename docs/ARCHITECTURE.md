@@ -368,6 +368,15 @@ generated answer when a model is up and cited excerpts when one isn't.
 directory, with every port shifted by `DEMO_PORT_OFFSET`, so it can run while
 your own demo is up.
 
+## Uploading a file again
+Each document records a SHA-256 of its file. Uploading the same file (same name
+and bytes) into the same matter replaces the earlier copy, if the uploader could
+delete it: the new copy is indexed first, then the old one removed, and both are
+audited. This is how to re-index after an upgrade improves text extraction. A
+renamed or edited file, or one filed under another matter, is a separate
+document. Documents indexed before the hash existed can't be matched; the upload
+message names a likely older copy instead.
+
 ## Backup and restore — `scripts/backup.py`
 `create` snapshots everything under `data/` (users, audit log, analytics,
 registry and matters, vector store, inbox files) into one mode-600 `.tar.gz`

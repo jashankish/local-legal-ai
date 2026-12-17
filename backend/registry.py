@@ -21,7 +21,7 @@ logger = logging.getLogger(__name__)
 # Columns selected into the document record the API returns.
 _FIELDS = ("filename", "source", "category", "document_type", "uploaded_by", "upload_date",
            "content_type", "file_size", "page_count", "word_count", "chunk_count",
-           "ingest_channel", "matter_id", "lookup_field")
+           "ingest_channel", "matter_id", "content_sha256", "lookup_field")
 
 
 def _record_from_metadata(doc_id: str, metadata: Dict[str, Any], chunk_count: int,
@@ -43,6 +43,7 @@ def _record_from_metadata(doc_id: str, metadata: Dict[str, Any], chunk_count: in
         "chunk_count": chunk_count,
         "ingest_channel": metadata.get("ingest_channel"),
         "matter_id": metadata.get("matter_id") or None,
+        "content_sha256": metadata.get("content_sha256"),
         "lookup_field": lookup_field,
     }
 
@@ -78,6 +79,20 @@ def remove(doc_id: str) -> None:
 def get(doc_id: str) -> Optional[Dict[str, Any]]:
     row = store.query_one("SELECT * FROM documents WHERE document_id = ?", (doc_id,))
     return _to_api(row) if row else None
+
+
+def same_file(sha256: str, filename: str, matter_id: Optional[str]) -> List[Dict[str, Any]]:
+    """Documents indexed from this very file (name and bytes) and filed in the same place."""
+    rows = store.query("SELECT * FROM documents WHERE content_sha256 = ? AND filename = ? AND matter_id IS ?",
+                       (sha256, filename, matter_id))
+    return [_to_api(row) for row in rows]
+
+
+def unhashed_lookalikes(filename: str, file_size: int) -> List[Dict[str, Any]]:
+    """Documents indexed before content was recorded that may be this same file."""
+    rows = store.query("SELECT * FROM documents WHERE content_sha256 IS NULL AND filename = ? AND file_size = ?",
+                       (filename, file_size))
+    return [_to_api(row) for row in rows]
 
 
 def set_matter(collection, doc_id: str, matter_id: Optional[str]) -> int:

@@ -5,6 +5,7 @@ from typing import Optional, List, Dict, Any
 import logging
 import json
 import uuid
+import hashlib
 import re
 import threading
 import asyncio
@@ -249,6 +250,8 @@ class DocumentUploadResponse(BaseModel):
     document_id: Optional[str] = None
     chunks_processed: int = 0
     processing_time: float = 0.0
+    replaced_document_id: Optional[str] = None
+
 
 class RAGQueryRequest(BaseModel):
     question: str
@@ -859,8 +862,22 @@ def ingest_document(content: bytes, filename: str, uploaded_by: str,
     except matters.MatterError as e:
         raise IngestError(e.status_code, e.detail)
 
+    # The same file uploaded again into the same place replaces the earlier copy,
+    # provided the uploader would be allowed to delete it.
+    digest = hashlib.sha256(content).hexdigest()
+    uploader = user_manager.get_user(uploaded_by)
+    is_admin = bool(uploader) and uploader.get("role") == "admin"
+    replaced = [d for d in registry.same_file(digest, filename, matter_id or None)
+                if is_admin or d.get("uploaded_by") == uploaded_by]
+    if replaced:  # keep the name and category it was given unless new ones were supplied
+        title = title or replaced[0].get("source")
+        if category == "general":
+            category = replaced[0].get("category") or category
+    lookalikes = registry.unhashed_lookalikes(filename, len(content))
+
     document_id = uuid.uuid4().hex[:16]
     document_metadata = {
+        "content_sha256": digest,
         "document_id": document_id,
         "filename": filename,
         "source": title or filename,
@@ -920,6 +937,18 @@ def ingest_document(content: bytes, filename: str, uploaded_by: str,
         chunks_processed = len(chunks)
         logger.info(f"Stored {chunks_processed} chunks in ChromaDB with document ID: {document_id}")
 
+    # Only now that the new copy is indexed, so a failure above loses nothing.
+    if not chunks_processed:
+        replaced = []
+    for old in replaced:
+        ids = registry.chunk_ids(chroma_manager.collection, old["id"])
+        with _index_lock:
+            if ids:
+                chroma_manager.collection.delete(ids=ids)
+            registry.remove(old["id"])
+        track(uploaded_by, "document.delete", resource=old["id"],
+              details={"filename": old["filename"], "replaced_by": document_id})
+
     processing_time = (datetime.now() - start_time).total_seconds()
     analytics_manager.log_document_upload(DocumentMetrics(
         document_id=document_id,
@@ -938,11 +967,18 @@ def ingest_document(content: bytes, filename: str, uploaded_by: str,
         "document_type": str(enhanced_metadata.get("legal_document_type") or "general"),
         **({"matter_id": matter_id} if matter_id else {}),
     })
+    message = f"Document '{title or filename}' indexed: {chunks_processed} passages in {processing_time:.1f}s"
+    if replaced:
+        message += ". It replaces the earlier copy of this file"
+    elif lookalikes:
+        message += (f". '{lookalikes[0]['source']}' looks like an older copy of this file; "
+                    "delete it if this one replaces it")
     return {
         "document_id": document_id,
         "chunks_processed": chunks_processed,
         "processing_time": processing_time,
-        "message": f"Document '{title or filename}' indexed: {chunks_processed} passages in {processing_time:.1f}s",
+        "replaced_document_id": replaced[0]["id"] if replaced else None,
+        "message": message,
     }
 
 

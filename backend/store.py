@@ -79,6 +79,8 @@ MIGRATIONS: List[str] = [
     # Recent failed sign-ins, kept on disk so a restart doesn't lift a lockout.
     "CREATE TABLE IF NOT EXISTS login_failures (username TEXT NOT NULL, client_ip TEXT NOT NULL, failed_at REAL NOT NULL)",
     "CREATE INDEX IF NOT EXISTS idx_login_failures ON login_failures(username, client_ip)",
+    # Recognises the same file uploaded again, so it replaces rather than duplicates.
+    "ALTER TABLE documents ADD COLUMN content_sha256 TEXT",
 ]
 
 _init_lock = threading.Lock()

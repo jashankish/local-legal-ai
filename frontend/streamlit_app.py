@@ -486,7 +486,7 @@ def show_document_upload():
                     )
                 
                 if result and result.get('success'):
-                    st.success(f"✅ Document uploaded successfully!")
+                    st.success(f"✅ {result.get('message') or 'Document uploaded'}")
                     st.json({
                         "Document ID": result.get('document_id'),
                         "Chunks Processed": result.get('chunks_processed'),
@@ -514,6 +514,7 @@ def show_document_upload():
         - The document is split clause by clause ("Section 1", "Section 2", …)
         - Each passage is embedded locally and indexed in ChromaDB
         - The upload is recorded in the audit log
+        - Uploading the same file into the same matter again replaces the earlier copy
 
         **Bulk import**
         - Drop files into `data/inbox/` (or `data/inbox/<category>/`) on the server — they are indexed automatically
