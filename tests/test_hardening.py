@@ -48,6 +48,30 @@ def test_successful_sign_in_clears_earlier_failures(client, admin_headers):
     assert login(client, "typo-prone", "Correct-pass-2").status_code == 200
 
 
+def test_lockouts_survive_a_restart(client):
+    import backend.auth as auth
+
+    first = auth.LoginThrottle(max_failures=2, window_seconds=60)
+    first.record_failure("restarted", "1.2.3.4")
+    first.record_failure("restarted", "1.2.3.4")
+    assert auth.LoginThrottle(max_failures=2, window_seconds=60).retry_after("restarted", "1.2.3.4") > 0
+    first.clear("Restarted")
+    assert first.retry_after("restarted", "1.2.3.4") == 0
+
+
+def test_an_admin_password_reset_lifts_a_lockout(client, admin_headers):
+    from backend.auth import login_throttle
+
+    register(client, admin_headers, "forgot.password", "Correct-pass-1")
+    for attempt in range(login_throttle.max_failures):
+        login(client, "forgot.password", f"wrong-{attempt}")
+    assert login(client, "forgot.password", "Correct-pass-1").status_code == 429
+    reset = client.post("/users/forgot.password/reset-password", headers=admin_headers,
+                        json={"new_password": "Temporary-pass-2"})
+    assert reset.status_code == 200
+    assert login(client, "forgot.password", "Temporary-pass-2").status_code == 200
+
+
 def test_failures_expire_after_the_window(monkeypatch):
     import backend.auth as auth
 

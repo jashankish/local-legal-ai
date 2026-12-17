@@ -297,7 +297,9 @@ Session lifecycle:
   password — get 429 with `Retry-After`, an `auth.login`/`locked` audit event
   and a `security.login_locked` notification. Keying on username *and*
   address prevents an outsider from locking a user out of their own machine;
-  a successful sign-in clears the count. State is in memory (reset on restart).
+  a successful sign-in clears the count, and an administrator's password reset
+  lifts the lockout everywhere. Failures are kept in `data/app.db`, so a
+  restart doesn't lift it.
 - `SECRET_KEY` is validated at start-up: published placeholders and values
   shorter than 16 characters are rejected, because a known key would let
   anyone forge tokens.

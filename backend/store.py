@@ -74,6 +74,9 @@ MIGRATIONS: List[str] = [
         rated_at TEXT NOT NULL
     )
     """,
+    # Recent failed sign-ins, kept on disk so a restart doesn't lift a lockout.
+    "CREATE TABLE IF NOT EXISTS login_failures (username TEXT NOT NULL, client_ip TEXT NOT NULL, failed_at REAL NOT NULL)",
+    "CREATE INDEX IF NOT EXISTS idx_login_failures ON login_failures(username, client_ip)",
 ]
 
 _init_lock = threading.Lock()

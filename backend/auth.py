@@ -18,6 +18,7 @@ import logging
 # Configure logging
 logger = logging.getLogger(__name__)
 
+from backend import store
 from backend.config import settings
 
 
@@ -339,44 +340,46 @@ class LoginThrottle:
     def __init__(self, max_failures: int, window_seconds: int):
         self.max_failures = max_failures
         self.window_seconds = window_seconds
-        self._failures: Dict[tuple, List[float]] = {}
         self._lock = threading.Lock()
 
     @staticmethod
     def _key(username: str, client_ip: Optional[str]) -> tuple:
-        return ((username or "").strip().lower(), client_ip or "unknown")
+        # Bounded, so an attacker can't grow the database with enormous usernames.
+        return ((username or "").strip().lower()[:100], client_ip or "unknown")
 
     def _recent(self, key: tuple, now: float) -> List[float]:
-        attempts = [t for t in self._failures.get(key, []) if now - t < self.window_seconds]
-        if attempts:
-            self._failures[key] = attempts
-        else:
-            self._failures.pop(key, None)
-        return attempts
+        rows = store.query(
+            "SELECT failed_at FROM login_failures WHERE username = ? AND client_ip = ? AND failed_at > ? "
+            "ORDER BY failed_at", (*key, now - self.window_seconds))
+        return [row["failed_at"] for row in rows]
 
     def retry_after(self, username: str, client_ip: Optional[str]) -> int:
         """Seconds until another attempt is allowed (0 = allowed now)."""
         if self.max_failures <= 0:
             return 0
         now = time.time()
-        with self._lock:
-            attempts = self._recent(self._key(username, client_ip), now)
-            if len(attempts) < self.max_failures:
-                return 0
-            return max(1, int(attempts[-self.max_failures] + self.window_seconds - now) + 1)
+        attempts = self._recent(self._key(username, client_ip), now)
+        if len(attempts) < self.max_failures:
+            return 0
+        return max(1, int(attempts[-self.max_failures] + self.window_seconds - now) + 1)
 
     def record_failure(self, username: str, client_ip: Optional[str]) -> int:
         """Record a failed attempt; returns how many attempts remain before lockout."""
         now = time.time()
         with self._lock:
             key = self._key(username, client_ip)
-            attempts = self._recent(key, now) + [now]
-            self._failures[key] = attempts
-            return max(0, self.max_failures - len(attempts))
+            store.execute("DELETE FROM login_failures WHERE failed_at <= ?", (now - self.window_seconds,))
+            store.execute("INSERT INTO login_failures (username, client_ip, failed_at) VALUES (?, ?, ?)",
+                          (*key, now))
+            return max(0, self.max_failures - len(self._recent(key, now)))
 
     def reset(self, username: str, client_ip: Optional[str]):
-        with self._lock:
-            self._failures.pop(self._key(username, client_ip), None)
+        store.execute("DELETE FROM login_failures WHERE username = ? AND client_ip = ?",
+                      self._key(username, client_ip))
+
+    def clear(self, username: str):
+        """Lift a lockout from every address, e.g. after an administrator resets the password."""
+        store.execute("DELETE FROM login_failures WHERE username = ?", (self._key(username, None)[0],))
 
 
 login_throttle = LoginThrottle(settings.login_max_failures, settings.login_lockout_minutes * 60)

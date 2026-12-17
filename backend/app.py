@@ -505,6 +505,7 @@ async def reset_user_password(username: str, request: PasswordResetRequest,
     if problem:
         raise HTTPException(status_code=400, detail=problem)
     user_manager.set_password(username, request.new_password, must_change=True)
+    login_throttle.clear(username)
     track(current_user.username, "user.password_reset", resource=username)
     return {"message": f"Temporary password set for {username}; they must change it at next sign-in"}
 
