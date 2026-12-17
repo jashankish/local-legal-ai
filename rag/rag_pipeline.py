@@ -23,6 +23,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'vector_store'))
 
 from config import settings
 from chromadb_setup import chroma_manager
+from rag import hybrid
 
 logger = logging.getLogger(__name__)
 
@@ -195,12 +196,13 @@ that supports it in square brackets, for example: "The fee is $500 per month [2]
                                  query: str,
                                  num_results: int = 5,
                                  filter_metadata: Optional[Dict] = None) -> List[RetrievalResult]:
-        """Retrieve relevant chunks using semantic search."""
+        """Retrieve relevant chunks: vector search and keyword ranking, combined."""
         logger.info(f"Retrieving documents for query: {query[:100]}...")
 
+        candidates = max(50, num_results * 5)
         search_results = self.chroma_manager.search_documents(
             query=query,
-            n_results=num_results,
+            n_results=candidates,
             where=filter_metadata or None,
             include=["documents", "metadatas", "distances"]
         ) or {}
@@ -223,8 +225,33 @@ that supports it in square brackets, for example: "The fee is $500 per month [2]
                 chunk_index=metadata.get('chunk_index', i)
             ))
 
+        retrieval_results = self._add_keyword_ranking(query, retrieval_results, num_results,
+                                                      candidates, filter_metadata)
         logger.info(f"Retrieved {len(retrieval_results)} relevant chunks")
         return retrieval_results
+
+    def _add_keyword_ranking(self, query: str, semantic: List[RetrievalResult], limit: int,
+                             candidates: int, filter_metadata: Optional[Dict]) -> List[RetrievalResult]:
+        """Re-rank with keyword matches; on any problem the vector ranking stands."""
+        try:
+            index = hybrid.index_for(self.chroma_manager.collection)
+            positions = index.search(query, candidates, filter_metadata or None)
+        except Exception as e:
+            logger.warning(f"Keyword ranking unavailable, using vector search only: {e}")
+            return semantic[:limit]
+        by_id = {result.document_id: result for result in semantic}
+        # A passage only the keywords found scores no higher than the weakest vector hit.
+        floor = min((result.similarity_score for result in semantic), default=0.0)
+        for position in positions:
+            chunk_id = index.ids[position]
+            if chunk_id not in by_id:
+                metadata = index.metadatas[position]
+                by_id[chunk_id] = RetrievalResult(
+                    document_id=chunk_id, content=index.documents[position], metadata=metadata,
+                    similarity_score=floor, chunk_index=metadata.get('chunk_index', 0))
+        order = hybrid.fuse([r.document_id for r in semantic], [index.ids[p] for p in positions],
+                            weights=[1.0, hybrid.KEYWORD_WEIGHT])
+        return [by_id[chunk_id] for chunk_id in order[:limit]]
 
     @staticmethod
     def _distance_to_similarity(distance: Optional[float]) -> float:

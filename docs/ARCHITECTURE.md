@@ -369,6 +369,12 @@ generated answer when a model is up and cited excerpts when one isn't.
 directory, with every port shifted by `DEMO_PORT_OFFSET`, so it can run while
 your own demo is up.
 
+## Retrieval
+Vector search (MiniLM in ChromaDB) is combined with a BM25 keyword ranking
+(`rag/hybrid.py`, held in memory and rebuilt when passages change) by
+reciprocal rank fusion, keywords counting double. The small embedding model
+misses clauses that keywords find, and vector search covers paraphrases.
+
 ## Uploading a file again
 Each document records a SHA-256 of its file. Uploading the same file (same name
 and bytes) into the same matter replaces the earlier copy, if the uploader could

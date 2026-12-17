@@ -31,6 +31,8 @@
 - CSV exports can't carry spreadsheet formulas from document text.
 
 ### Fixed
+- Questions find clauses the embedding model missed: keyword ranking is now
+  combined with vector search.
 - Word files no longer lose tables, list numbers or tracked insertions.
 - Running headers and page numbers no longer appear inside clauses.
 - `ARTICLE` / `4.1` contracts are read clause by clause; cross-references that

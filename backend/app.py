@@ -39,7 +39,7 @@ from backend import feedback, matters, registry, store
 from rag.legal_insights import extract_legal_entities, suggest_follow_ups
 from rag.ocr import ocr_available
 from rag.chunking import reassemble_sections
-from rag import compare, ics, obligations
+from rag import compare, hybrid, ics, obligations
 from security.audit_log import get_audit_logger, request_context
 from backend.integrations import EventNotifier
 from backend.folder_watcher import FolderWatcher
@@ -577,6 +577,7 @@ async def delete_document(document_id: str, current_user: User = Depends(get_cur
         with _index_lock:
             if ids:
                 chroma_manager.collection.delete(ids=ids)
+                hybrid.invalidate()
             registry.remove(document_id)
         logger.info(f"Deleted document {document_id} ({len(ids)} chunks)")
         track(current_user.username, "document.delete", resource=document_id,
@@ -689,6 +690,7 @@ async def update_document(document_id: str, request: DocumentUpdateRequest,
         raise _matter_http_error(e)
     with _index_lock:
         passages = registry.set_matter(chroma_manager.collection, document_id, matter_id)
+        hybrid.invalidate()
     track(current_user.username, "document.assign", resource=document_id, details={
         "filename": document["filename"], "matter_id": matter_id,
         "previous_matter_id": document.get("matter_id"), "passages": passages,
@@ -945,6 +947,7 @@ def ingest_document(content: bytes, filename: str, uploaded_by: str,
         ids = [f"{document_id}-{i:04d}" for i in range(len(chunks))]
         with _index_lock:
             success = chroma_manager.add_documents(texts=texts, metadatas=metadatas, ids=ids)
+            hybrid.invalidate()
             if not success:
                 raise RuntimeError("Vector store rejected the document chunks")
             # Registered under the same lock as the chunks, so the two stores
@@ -961,6 +964,7 @@ def ingest_document(content: bytes, filename: str, uploaded_by: str,
         with _index_lock:
             if ids:
                 chroma_manager.collection.delete(ids=ids)
+                hybrid.invalidate()
             registry.remove(old["id"])
         track(uploaded_by, "document.delete", resource=old["id"],
               details={"filename": old["filename"], "replaced_by": document_id})

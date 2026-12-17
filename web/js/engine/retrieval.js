@@ -36,6 +36,7 @@ const SYNONYMS = {
   fired: ["terminated", "termination", "cause", "severance"],
   notice: ["notice", "written", "days"],
   renew: ["renewal", "renews", "successive", "term"],
+  vacation: ["paid", "time", "off", "leave"],
   owner: ["landlord", "licensor", "company"],
   bonus: ["bonus", "compensation", "incentive"],
 };
