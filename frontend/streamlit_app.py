@@ -11,6 +11,7 @@ A comprehensive web interface for the Local Legal AI system featuring:
 """
 
 import html
+import safe_markdown
 import streamlit as st
 import requests
 import json
@@ -410,7 +411,7 @@ def show_dashboard():
         if history:
             for entry in reversed(history[-3:]):
                 question = entry["query"] if len(entry["query"]) <= 70 else entry["query"][:70] + "…"
-                st.markdown(f"• {html.escape(question)}")
+                st.markdown(f"• {safe_markdown.plain(question)}")
         else:
             st.caption("No questions yet this session.")
     
@@ -486,7 +487,7 @@ def show_document_upload():
                     )
                 
                 if result and result.get('success'):
-                    st.success(f"✅ {result.get('message') or 'Document uploaded'}")
+                    st.success(f"✅ {safe_markdown.plain(result.get('message') or 'Document uploaded')}")
                     st.json({
                         "Document ID": result.get('document_id'),
                         "Chunks Processed": result.get('chunks_processed'),
@@ -699,10 +700,10 @@ def show_files_management():
                                             with col_btn1:
                                                 if st.button("ℹ️", key=f"info_{doc.get('id')}", help="View Info"):
                                                     st.info(f"""
-                                                    **File:** {doc.get('filename', 'Unknown')}
+                                                    **File:** {safe_markdown.plain(doc.get('filename', 'Unknown'))}
                                                     **Category:** {doc.get('category', 'Unknown')}
                                                     **Uploaded:** {doc.get('upload_date', 'Unknown')}
-                                                    **Source:** {doc.get('source', 'Unknown')}
+                                                    **Source:** {safe_markdown.plain(doc.get('source', 'Unknown'))}
                                                     **ID:** {doc.get('id', 'Unknown')}
                                                     """)
                                             
@@ -1070,11 +1071,11 @@ def show_similarity_analytics():
 
                                     # Color code by similarity
                                     if similarity > 0.8:
-                                        st.success(f"🔗 **{doc_name}** - Similarity: {similarity:.3f}")
+                                        st.success(f"🔗 **{safe_markdown.plain(doc_name)}** - Similarity: {similarity:.3f}")
                                     elif similarity > 0.6:
-                                        st.info(f"🔗 **{doc_name}** - Similarity: {similarity:.3f}")
+                                        st.info(f"🔗 **{safe_markdown.plain(doc_name)}** - Similarity: {similarity:.3f}")
                                     else:
-                                        st.warning(f"🔗 **{doc_name}** - Similarity: {similarity:.3f}")
+                                        st.warning(f"🔗 **{safe_markdown.plain(doc_name)}** - Similarity: {similarity:.3f}")
                             else:
                                 st.info("No similar documents found")
                 else:
@@ -1461,7 +1462,8 @@ def show_enhanced_chat():
 
         for i, entry in enumerate(reversed(st.session_state.chat_history[-5:])):  # Show last 5
             title = entry['query'] if len(entry['query']) <= 90 else entry['query'][:90] + "…"
-            with st.expander(f"Q{len(st.session_state.chat_history) - i}: {title}", expanded=(i == 0)):
+            with st.expander(f"Q{len(st.session_state.chat_history) - i}: {safe_markdown.plain(title)}",
+                             expanded=(i == 0)):
                 within = f" · searched only {entry['scope']}" if entry.get("scope") else ""
                 st.caption(f"Asked at: {entry['timestamp'].strftime('%Y-%m-%d %H:%M:%S')}{within}")
                 display_enhanced_query_result(entry['result'], include_suggestions, highlight_entities, entry_id=f"entry_{entry.get('timestamp', datetime.now()).strftime('%Y%m%d_%H%M%S_%f')}")
@@ -1574,7 +1576,7 @@ def stream_answer(question: str, num_documents: int, matter_id: Optional[str] = 
                         continue
                     event = json.loads(line)
                     if event["type"] == "token":
-                        yield event["text"]
+                        yield safe_markdown.answer(event["text"])
                     elif event["type"] == "sources":
                         outcome["sources"] = len(event["sources"])
                     elif event["type"] == "done":
@@ -1584,7 +1586,7 @@ def stream_answer(question: str, num_documents: int, matter_id: Optional[str] = 
         except requests.RequestException as e:
             outcome["error"] = f"Cannot reach the API ({type(e).__name__})"
 
-    st.markdown(f"**Q: {html.escape(question)}**")
+    st.markdown(f"**Q: {safe_markdown.plain(question)}**")
     with st.container(border=True):
         st.write_stream(fragments())
     if "error" in outcome:
@@ -1681,10 +1683,10 @@ def show_matter_workspace(matters: List[Dict], library: List[Dict], is_admin: bo
     matter, documents = workspace["matter"], workspace["documents"]
     is_open = matter["status"] == "open"
 
-    st.markdown(f"### {html.escape(matter['name'])}")
+    st.markdown(f"### {safe_markdown.plain(matter['name'])}")
     details = [matter["reference"], matter.get("client"), pretty_label(matter["status"]),
                f"opened {matter['opened_date']}" if matter.get("opened_date") else None]
-    st.caption(" · ".join(part for part in details if part))
+    st.caption(safe_markdown.plain(" · ".join(part for part in details if part)))
     if matter.get("notes"):
         st.text(matter["notes"])
 
@@ -1849,7 +1851,7 @@ def redline(segments: List[Dict[str, str]]) -> str:
     parts = []
     for segment in segments:
         # "$" would otherwise start a LaTeX span in Streamlit markdown.
-        text = html.escape(segment["text"]).replace("$", "&#36;")
+        text = safe_markdown.plain(segment["text"])
         style = styles.get(segment["op"])
         parts.append(f'<span style="{style}">{text}</span>' if style else text)
     return " ".join(parts)
@@ -1922,7 +1924,7 @@ def show_compare():
         if change["status"] == "changed" and change["old_title"] not in (None, change["new_title"]):
             title += f" (was {change['old_title']})"
         with st.container(border=True):
-            st.markdown(f"**{CHANGE_BADGES[change['status']]} · {title}**")
+            st.markdown(f"**{CHANGE_BADGES[change['status']]} · {safe_markdown.plain(title)}**")
             figures = change.get("figures") or {}
             if figures.get("removed") or figures.get("added"):
                 was = ", ".join(figures["removed"]) or "—"
@@ -1944,7 +1946,7 @@ def display_enhanced_query_result(result: Dict, include_suggestions: bool = True
     # Main answer
     st.markdown("### 🤖 AI Response")
     with st.container(border=True):
-        st.markdown(result["answer"])
+        st.markdown(safe_markdown.answer(result["answer"]))
     if result.get("mode"):
         st.caption(answer_mode_caption(result))
     
@@ -1989,8 +1991,10 @@ def display_enhanced_query_result(result: Dict, include_suggestions: bool = True
             content = source.get("content") or source.get("text") or "Content not available"
             with st.container(border=True):
                 section = f" · {source['section']}" if source.get("section") else ""
-                st.markdown(f"**[{i}] {source_name}**{section} · {category} · relevance {similarity:.2f} · _{marker}_")
-                st.caption(content if len(content) <= 600 else content[:600].rsplit(" ", 1)[0] + "…")
+                st.markdown(f"**&#91;{i}] {safe_markdown.plain(source_name)}**{safe_markdown.plain(section)} · "
+                            f"{safe_markdown.plain(category)} · relevance {similarity:.2f} · _{marker}_")
+                excerpt = content if len(content) <= 600 else content[:600].rsplit(" ", 1)[0] + "…"
+                st.caption(safe_markdown.plain(excerpt))
 
 def sign_out(notice: Optional[str] = None):
     """Clear the session and return to the sign-in page."""
