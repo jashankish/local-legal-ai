@@ -23,11 +23,16 @@ _KEYWORDS = (r"(?:Section|SECTION|Article|ARTICLE|Chapter|CHAPTER|Part|PART)\s+(
 # What follows a heading's number: punctuation, the end of the line or a capitalised title.
 # "Section 4 of the Manual" that wrapped onto a new line is a cross-reference, not a heading.
 _HEADING_FOLLOWS = r'(?=[ \t]*(?:[.:\-–—]|\n|$)|[ \t]+["“(A-Z])'
-# Where clauses start: a keyword heading, or a dotted number followed by a capital or a quote.
-CLAUSE_BOUNDARY = (rf'\n\s*(?:{_KEYWORDS}{_HEADING_FOLLOWS}|'
+# "1. SERVICES" or "2. Term and Termination" alone on its line: the heading above "1.1", "1.2"...
+_TITLE_WORD = r"[A-Z][A-Za-z&'’/,\-]*"
+_TITLE_PHRASE = rf"{_TITLE_WORD}(?:[ \t]+(?:and|of|the|or|for|to|in|a|an|on|with|by|at|from|{_TITLE_WORD})){{0,7}}[ \t]*"
+_OWN_LINE_TITLE = _TITLE_PHRASE + r"(?=\n)"
+# Where clauses start: a keyword heading, a titled number on its own line, or a dotted number
+# followed by a capital or a quote.
+CLAUSE_BOUNDARY = (rf'\n\s*(?:{_KEYWORDS}{_HEADING_FOLLOWS}|\d+\.[ \t]+{_OWN_LINE_TITLE}|'
                    r'\d+\.\d+(?:\.\d+)*\.?(?=\s+["“A-Z])(?!\s+(?:Million|Billion|Thousand|Percent)\b))')
 # A heading with nothing under it, such as "ARTICLE III - FEES AND PAYMENT".
-_BARE_HEADING = re.compile(rf"\s*{_KEYWORDS}[^\n.;]{{0,80}}$")
+_BARE_HEADING = re.compile(rf"\s*(?:{_KEYWORDS}[^\n.;]{{0,80}}|\d+\.[ \t]+{_TITLE_PHRASE})$")
 
 
 def _is_title(words: str) -> bool:

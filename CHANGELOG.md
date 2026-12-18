@@ -44,6 +44,9 @@
 - Contracts numbered `1) Term`, `§ 2 Payment`, `II. FEES`, `Article One` or with Markdown
   `## 3. Fees` headings are read clause by clause and cited by heading (they used to
   load as one block). Upload such documents again.
+- Contracts with a plain heading line (`3. LIABILITY`) above dotted sub-clauses (`1.1`, `2.1`)
+  no longer fold that heading into the clause before it; the last heading, with no sub-clauses,
+  now starts its own clause and is cited by name. Upload such documents again.
 - Re-uploading a file no longer creates a duplicate.
 - Sign-in lockouts survive a restart, and an admin password reset lifts them.
 - OCR and database settings in `.env` are honoured.
