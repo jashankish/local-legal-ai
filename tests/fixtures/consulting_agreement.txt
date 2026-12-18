@@ -1,0 +1,18 @@
+CONSULTING AGREEMENT
+
+This Consulting Agreement is made on 1 March 2027 between Northwind Advisory GmbH ("Consultant") and Harbor Retail Ltd ("Client").
+
+§ 1 Services
+Consultant shall provide the advisory services described in Schedule A and shall perform them with reasonable skill and care.
+
+§ 2 Fees and Payment
+Client shall pay Consultant a monthly fee of EUR 12,000 within thirty (30) days of receiving each invoice. Late amounts bear interest at 1.5% per month.
+
+§ 3 Confidentiality
+Each party shall keep the other's Confidential Information secret and shall not disclose it to any third party without prior written consent.
+
+§ 4 Term and Termination
+This Agreement runs for twelve (12) months. Either party may terminate it on sixty (60) days written notice.
+
+§ 5 Governing Law
+This Agreement is governed by the laws of Germany.

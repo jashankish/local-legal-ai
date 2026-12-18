@@ -41,6 +41,9 @@
   wrap onto a new line no longer start a false clause.
 - Obligations recognise a contract's own party names, more currencies, written
   periods ("sixty days") and more date formats.
+- Contracts numbered `1) Term`, `§ 2 Payment`, `II. FEES`, `Article One` or with Markdown
+  `## 3. Fees` headings are read clause by clause and cited by heading (they used to
+  load as one block). Upload such documents again.
 - Re-uploading a file no longer creates a duplicate.
 - Sign-in lockouts survive a restart, and an admin password reset lifts them.
 - OCR and database settings in `.env` are honoured.

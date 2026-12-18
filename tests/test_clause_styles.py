@@ -69,3 +69,29 @@ def test_parties_amounts_and_periods_in_a_distribution_agreement():
     rebate = next(r for text, r in rows.items() if text.startswith("A rebate"))
     assert rebate["amounts"] == ["GBP 4,500.00"] and rebate["periods"] == ["twelve months"]
     assert rows["The Agreement shall renew automatically."]["party"] is None, "the agreement is not a party"
+
+
+def _titles(text):
+    return [c["metadata"].get("section_title") for c in Chunker().chunk_legal_document(text, {})]
+
+
+def test_more_ways_of_numbering_clauses():
+    body = "Text of the clause that follows its heading."
+    styles = {
+        "paren": ("1) Definitions", "2) Term", "3) Payment", ["1. Definitions", "2. Term", "3. Payment"]),
+        "sign": ("§ 1 Definitions", "§ 2 Term", "§ 3 Payment", ["§ 1 Definitions", "§ 2 Term", "§ 3 Payment"]),
+        "roman": ("I. DEFINITIONS", "II. TERM", "III. PAYMENT", ["I. DEFINITIONS", "II. TERM", "III. PAYMENT"]),
+        "markdown": ("## 1. Definitions", "## 2. Term", "## 3. Payment", ["1. Definitions", "2. Term", "3. Payment"]),
+        "words": ("Article One - Definitions", "Article Two - Term", "Article Three - Payment",
+                  ["Article One. Definitions", "Article Two. Term", "Article Three. Payment"]),
+    }
+    for name, (a, b, c, expected) in styles.items():
+        text = f"AGREEMENT\n\n{a}\n{body}\n\n{b}\n{body}\n\n{c}\n{body}\n"
+        assert _titles(text) == [None] + expected, name
+
+
+def test_section_sign_contract_fixture():
+    with open(os.path.join(os.path.dirname(FIXTURE), "consulting_agreement.txt"), encoding="utf-8") as handle:
+        titles = _titles(handle.read())
+    assert titles == [None, "§ 1 Services", "§ 2 Fees and Payment", "§ 3 Confidentiality",
+                      "§ 4 Term and Termination", "§ 5 Governing Law"]

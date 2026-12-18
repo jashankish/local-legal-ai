@@ -5,14 +5,21 @@ import re
 from datetime import datetime
 from typing import Dict, List, Optional
 
+_NUMBER_WORDS = ("One|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten|Eleven|Twelve|Thirteen|Fourteen|"
+                 "Fifteen|Sixteen|Seventeen|Eighteen|Nineteen|Twenty")
 _NUMBERED_HEADING = re.compile(
-    r"\s*(Section|Article|Chapter|Part|Clause)\s+(\d+(?:\.\d+)*|[IVXL]+)\b"
+    rf"\s*(Section|Article|Chapter|Part|Clause)\s+(\d+(?:\.\d+)*|[IVXL]+|{_NUMBER_WORDS})\b"
     r"(?:\s*[.:\-–—]?\s*([A-Z][^.:\n]{1,60}?)\s*(?=[.:]|\n|$))?", re.IGNORECASE)
+# "1) Term", "§ 2 Payment" and "II. FEES": other ways contracts number their headings.
+_PAREN_NUMBERED = re.compile(r"\s*(\d+)\)\s+([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$)")
+_SIGN_NUMBERED = re.compile(r"\s*§+\s*(\d+(?:\.\d+)*)\.?(?:\s+([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$))?")
+_ROMAN_NUMBERED = re.compile(r"\s*([IVXL]+)\.\s+([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$)")
 # "7. Limitation of Liability." - a short capitalised title, then punctuation or a new line.
 _PLAIN_NUMBERED = re.compile(r"\s*(\d+(?:\.\d+)*)\.\s+([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$)")
 # "4.1 Fees." - a dotted sub-clause number needs no full stop after it.
 _SUB_NUMBERED = re.compile(r"\s*(\d+(?:\.\d+)+)\.?\s+(?=[\"“A-Z])(?:([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$))?")
-_KEYWORDS = r"(?:Section|SECTION|Article|ARTICLE|Chapter|CHAPTER|Part|PART)\s+(?:\d+|[IVXL]+\b)"
+_KEYWORDS = (r"(?:Section|SECTION|Article|ARTICLE|Chapter|CHAPTER|Part|PART)\s+(?:\d+|[IVXL]+\b|"
+             rf"(?:{_NUMBER_WORDS}|{_NUMBER_WORDS.upper()})\b)")
 # What follows a heading's number: punctuation, the end of the line or a capitalised title.
 # "Section 4 of the Manual" that wrapped onto a new line is a cross-reference, not a heading.
 _HEADING_FOLLOWS = r'(?=[ \t]*(?:[.:\-–—]|\n|$)|[ \t]+["“(A-Z])'
@@ -60,11 +67,19 @@ def section_heading(section: str) -> Optional[str]:
     match = _NUMBERED_HEADING.match(section)
     if match:
         kind, number, title = match.groups()
-        label = f"{kind.capitalize()} {number.upper()}"
+        number = number.upper() if re.fullmatch(r"[IVXLivxl]+", number) else number.capitalize()
+        label = f"{kind.capitalize()} {number}"
         return f"{label}. {title}" if title and _is_title(title) else label
     match = _PLAIN_NUMBERED.match(section)
     if match and _is_title(match.group(2)):
         return f"{match.group(1)}. {match.group(2)}"
+    match = _PAREN_NUMBERED.match(section) or _ROMAN_NUMBERED.match(section)
+    if match and _is_title(match.group(2)):
+        return f"{match.group(1)}. {match.group(2)}"
+    match = _SIGN_NUMBERED.match(section)
+    if match:
+        number, title = match.groups()
+        return f"§ {number} {title}" if title and _is_title(title) else f"§ {number}"
     opening = section.lstrip()
     if opening.startswith("WHEREAS"):
         return "Recitals"
@@ -86,6 +101,9 @@ class ClauseChunker:
     section_patterns = [
         CLAUSE_BOUNDARY,
         r'\n\s*\d+\.\s+',  # Numbered sections
+        r'\n\s*\d+\)\s+(?=[A-Z])',  # 1) Definitions
+        r'\n\s*§+\s*\d+',  # § 4 Payment
+        r'\n\s*[IVXL]+\.\s+(?=[A-Z])',  # II. FEES
         r'\n\s*[A-Z]\.\s+',  # Lettered subsections
         r'\n\s*\([a-z]\)\s+',  # Lettered paragraphs
         r'\n\s*\(\d+\)\s+',  # Numbered paragraphs
@@ -99,6 +117,8 @@ class ClauseChunker:
         # Collapse runs of spaces but keep line breaks: the section patterns
         # used for clause-aware chunking anchor on newlines.
         text = re.sub(r'[ \t\r\f\v]+', ' ', text)
+        # Markdown headings ("## 2. Term"): keep the words, drop the marks.
+        text = re.sub(r'(?m)^[ ]*#{1,6}[ ]+(?=\S)', '', text)
         text = re.sub(r'\n\s*\n+', '\n\n', text)
         
         # Normalize legal citations

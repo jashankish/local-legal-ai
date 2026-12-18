@@ -33,7 +33,6 @@ os.environ.setdefault("SECRET_KEY", "demo-data-generator-not-a-real-secret-key-0
 
 from rag.embedder import LegalDocumentEmbedder  # noqa: E402
 from rag.chunking import reassemble_sections  # noqa: E402
-from rag.chunking import CLAUSE_BOUNDARY  # noqa: E402
 from rag.compare import compare as compare_sections  # noqa: E402
 from rag.ics import to_ics  # noqa: E402
 from rag.legal_insights import extract_legal_entities  # noqa: E402
@@ -522,12 +521,6 @@ def main():
     embedder = LegalDocumentEmbedder.__new__(LegalDocumentEmbedder)
     embedder.chunk_size = 512
     embedder.chunk_overlap = 50
-    embedder.section_patterns = [
-        CLAUSE_BOUNDARY,
-        r'\n\s*\d+\.\s+',
-        r'\n\s*\([a-z]\)\s+',
-        r'\n\s*[A-Z][A-Z\s]{10,}\n',
-    ]
 
     documents, passages = build_library(embedder)
     tables = build_obligations(documents, passages)
@@ -544,7 +537,8 @@ def main():
         "obligations.json": tables,
         "calendar.json": build_calendar(documents, tables),
         "clauses.json": {name: build_clauses(embedder, name)
-                         for name in ("license_agreement.txt", "distribution_agreement.txt")},
+                         for name in ("license_agreement.txt", "distribution_agreement.txt",
+                                     "consulting_agreement.txt")},
         "compare.json": build_compare(embedder, documents, passages),
         "analytics.json": build_analytics(documents, passages),
         "audit.json": build_audit(documents),

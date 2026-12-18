@@ -329,5 +329,136 @@
    "key_dates": [],
    "governing_law": []
   }
+ },
+ "consulting_agreement.txt": {
+  "text": "CONSULTING AGREEMENT\n\nThis Consulting Agreement is made on 1 March 2027 between Northwind Advisory GmbH (\"Consultant\") and Harbor Retail Ltd (\"Client\").\n\n\u00a7 1 Services\nConsultant shall provide the advisory services described in Schedule A and shall perform them with reasonable skill and care.\n\n\u00a7 2 Fees and Payment\nClient shall pay Consultant a monthly fee of EUR 12,000 within thirty (30) days of receiving each invoice. Late amounts bear interest at 1.5% per month.\n\n\u00a7 3 Confidentiality\nEach party shall keep the other's Confidential Information secret and shall not disclose it to any third party without prior written consent.\n\n\u00a7 4 Term and Termination\nThis Agreement runs for twelve (12) months. Either party may terminate it on sixty (60) days written notice.\n\n\u00a7 5 Governing Law\nThis Agreement is governed by the laws of Germany.\n",
+  "headings": [
+   "",
+   "\u00a7 1 Services",
+   "\u00a7 2 Fees and Payment",
+   "\u00a7 3 Confidentiality",
+   "\u00a7 4 Term and Termination",
+   "\u00a7 5 Governing Law"
+  ],
+  "sections": [
+   {
+    "title": null,
+    "text": "CONSULTING AGREEMENT This Consulting Agreement is made on 1 March 2027 between Northwind Advisory GmbH (\"Consultant\") and Harbor Retail Ltd (\"Client\")."
+   },
+   {
+    "title": "\u00a7 1 Services",
+    "text": "\u00a7 1 Services Consultant shall provide the advisory services described in Schedule A and shall perform them with reasonable skill and care."
+   },
+   {
+    "title": "\u00a7 2 Fees and Payment",
+    "text": "\u00a7 2 Fees and Payment Client shall pay Consultant a monthly fee of EUR 12,000 within thirty (30) days of receiving each invoice. Late amounts bear interest at 1.5% per month."
+   },
+   {
+    "title": "\u00a7 3 Confidentiality",
+    "text": "\u00a7 3 Confidentiality Each party shall keep the other's Confidential Information secret and shall not disclose it to any third party without prior written consent."
+   },
+   {
+    "title": "\u00a7 4 Term and Termination",
+    "text": "\u00a7 4 Term and Termination This Agreement runs for twelve (12) months. Either party may terminate it on sixty (60) days written notice."
+   },
+   {
+    "title": "\u00a7 5 Governing Law",
+    "text": "\u00a7 5 Governing Law This Agreement is governed by the laws of Germany."
+   }
+  ],
+  "obligations": {
+   "obligations": [
+    {
+     "party": "Consultant",
+     "type": "Obligation",
+     "category": "Other",
+     "text": "\u00a7 1 Services Consultant shall provide the advisory services described in Schedule A and shall perform them with reasonable skill and care.",
+     "amounts": [],
+     "rates": [],
+     "periods": [],
+     "dates": [],
+     "section": "\u00a7 1 Services",
+     "confidence": "medium"
+    },
+    {
+     "party": "Client",
+     "type": "Obligation",
+     "category": "Payment",
+     "text": "\u00a7 2 Fees and Payment Client shall pay Consultant a monthly fee of EUR 12,000 within thirty (30) days of receiving each invoice.",
+     "amounts": [
+      "EUR 12,000"
+     ],
+     "rates": [],
+     "periods": [
+      "thirty (30) days"
+     ],
+     "dates": [],
+     "section": "\u00a7 2 Fees and Payment",
+     "confidence": "high"
+    },
+    {
+     "party": null,
+     "type": "Term",
+     "category": "Payment",
+     "text": "Late amounts bear interest at 1.5% per month.",
+     "amounts": [],
+     "rates": [
+      "1.5%"
+     ],
+     "periods": [],
+     "dates": [],
+     "section": "\u00a7 2 Fees and Payment",
+     "confidence": "medium"
+    },
+    {
+     "party": "Each party",
+     "type": "Obligation",
+     "category": "Confidentiality",
+     "text": "\u00a7 3 Confidentiality Each party shall keep the other's Confidential Information secret and shall not disclose it to any third party without prior written consent.",
+     "amounts": [],
+     "rates": [],
+     "periods": [],
+     "dates": [],
+     "section": "\u00a7 3 Confidentiality",
+     "confidence": "medium"
+    },
+    {
+     "party": null,
+     "type": "Term",
+     "category": "Termination",
+     "text": "\u00a7 4 Term and Termination This Agreement runs for twelve (12) months.",
+     "amounts": [],
+     "rates": [],
+     "periods": [
+      "twelve (12) months"
+     ],
+     "dates": [],
+     "section": "\u00a7 4 Term and Termination",
+     "confidence": "medium"
+    },
+    {
+     "party": "Either party",
+     "type": "Right",
+     "category": "Termination",
+     "text": "Either party may terminate it on sixty (60) days written notice.",
+     "amounts": [],
+     "rates": [],
+     "periods": [
+      "sixty (60) days"
+     ],
+     "dates": [],
+     "section": "\u00a7 4 Term and Termination",
+     "confidence": "high"
+    }
+   ],
+   "key_dates": [
+    {
+     "date": "2027-03-01",
+     "text": "CONSULTING AGREEMENT This Consulting Agreement is made on 1 March 2027 between Northwind Advisory GmbH (\"Consultant\") and Harbor Retail Ltd (\"Client\").",
+     "section": null
+    }
+   ],
+   "governing_law": []
+  }
  }
 }

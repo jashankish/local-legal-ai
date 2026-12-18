@@ -164,7 +164,7 @@ character or lacking word boundaries; when PyMuPDF output looks garbled the
 PyPDF2 extraction is tried instead.
 
 ### Chunking — `rag/embedder.py` (fallback `rag/simple_embedder.py`)
-Splits on legal structure first (`Section N`, numbered clauses, `WHEREAS`, …),
+Splits on legal structure first (`Section N`, numbered clauses (`4.1`, `1)`, `§ 4`, `II.`, `Article One`, Markdown `##` headings), `WHEREAS`, …),
 so each clause normally becomes its own passage, then windows any long section
 by `CHUNK_SIZE` words (default 220, which fits MiniLM's 256-token input) with
 `CHUNK_OVERLAP` (default 40). Upload uses it for chunking only; vectors are

@@ -1,7 +1,10 @@
 // Splitting a document into clauses: a port of rag/chunking.py, held to it by
 // tools/selftest.mjs.
 
-const KEYWORDS = "(?:Section|SECTION|Article|ARTICLE|Chapter|CHAPTER|Part|PART)\\s+(?:\\d+|[IVXL]+\\b)";
+const NUMBER_WORDS = "One|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten|Eleven|Twelve|Thirteen|Fourteen|"
+  + "Fifteen|Sixteen|Seventeen|Eighteen|Nineteen|Twenty";
+const KEYWORDS = "(?:Section|SECTION|Article|ARTICLE|Chapter|CHAPTER|Part|PART)\\s+(?:\\d+|[IVXL]+\\b|"
+  + `(?:${NUMBER_WORDS}|${NUMBER_WORDS.toUpperCase()})\\b)`;
 // What follows a heading's number: punctuation, the end of the line or a capitalised
 // title. "Section 4 of the Manual" wrapped onto a new line is a cross-reference.
 const HEADING_FOLLOWS = String.raw`(?=[ \t]*(?:[.:\-–—]|\n|$)|[ \t]+["“(A-Z])`;
@@ -9,8 +12,12 @@ const BOUNDARY = String.raw`\n\s*(?:${KEYWORDS}${HEADING_FOLLOWS}|`
   + String.raw`\d+\.\d+(?:\.\d+)*\.?(?=\s+["“A-Z])(?!\s+(?:Million|Billion|Thousand|Percent)\b))`;
 const BARE_HEADING = new RegExp(`^\\s*${KEYWORDS}[^\\n.;]{0,80}$`);
 const SUB_NUMBERED = /^\s*(\d+(?:\.\d+)+)\.?\s+(?=["“A-Z])(?:([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$))?/;
-const NUMBERED = /^\s*(Section|Article|Chapter|Part|Clause)\s+(\d+(?:\.\d+)*|[IVXL]+)\b(?:\s*[.:\-–—]?\s*([A-Z][^.:\n]{1,60}?)\s*(?=[.:]|\n|$))?/i;
+const NUMBERED = new RegExp(String.raw`^\s*(Section|Article|Chapter|Part|Clause)\s+(\d+(?:\.\d+)*|[IVXL]+|${NUMBER_WORDS})\b(?:\s*[.:\-–—]?\s*([A-Z][^.:\n]{1,60}?)\s*(?=[.:]|\n|$))?`, "i");
 const PLAIN_NUMBERED = /^\s*(\d+(?:\.\d+)*)\.\s+([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$)/;
+// "1) Term", "§ 2 Payment" and "II. FEES": other ways contracts number their headings.
+const PAREN_NUMBERED = /^\s*(\d+)\)\s+([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$)/;
+const SIGN_NUMBERED = /^\s*§+\s*(\d+(?:\.\d+)*)\.?(?:\s+([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$))?/;
+const ROMAN_NUMBERED = /^\s*([IVXL]+)\.\s+([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$)/;
 const MINOR = new Set(["a", "an", "and", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with"]);
 
 function isTitle(words) {
@@ -31,22 +38,30 @@ export function sectionTitle(text) {
   match = NUMBERED.exec(section);
   if (match) {
     const [, kind, number, title] = match;
-    const label = `${kind[0].toUpperCase()}${kind.slice(1).toLowerCase()} ${number.toUpperCase()}`;
+    const shown = /^[ivxl]+$/i.test(number) ? number.toUpperCase()
+      : `${number[0].toUpperCase()}${number.slice(1).toLowerCase()}`;
+    const label = `${kind[0].toUpperCase()}${kind.slice(1).toLowerCase()} ${shown}`;
     return title && isTitle(title) ? `${label}. ${title}` : label;
   }
   match = PLAIN_NUMBERED.exec(section);
   if (match && isTitle(match[2])) return `${match[1]}. ${match[2]}`;
+  match = PAREN_NUMBERED.exec(section) || ROMAN_NUMBERED.exec(section);
+  if (match && isTitle(match[2])) return `${match[1]}. ${match[2]}`;
+  match = SIGN_NUMBERED.exec(section);
+  if (match) return match[2] && isTitle(match[2]) ? `§ ${match[1]} ${match[2]}` : `§ ${match[1]}`;
   if (section.startsWith("WHEREAS")) return "Recitals";
   return section.startsWith("IN WITNESS WHEREOF") ? "Signatures" : "";
 }
 
 // Tried in order; the first that finds at least two headings is used.
-const PATTERNS = [BOUNDARY, String.raw`\n\s*\d+\.\s+`, String.raw`\n\s*[A-Z]\.\s+`, String.raw`\n\s*\([a-z]\)\s+`,
+const PATTERNS = [BOUNDARY, String.raw`\n\s*\d+\.\s+`,
+  String.raw`\n\s*\d+\)\s+(?=[A-Z])`, String.raw`\n\s*§+\s*\d+`, String.raw`\n\s*[IVXL]+\.\s+(?=[A-Z])`,
+  String.raw`\n\s*[A-Z]\.\s+`, String.raw`\n\s*\([a-z]\)\s+`,
   String.raw`\n\s*\(\d+\)\s+`, String.raw`\nWHEREAS,`, String.raw`\nNOW THEREFORE,`, String.raw`\nIN WITNESS WHEREOF,`];
 
 /** Split text clause by clause. */
 export function splitIntoClauses(text) {
-  const clean = text.replace(/[ \t\r\f\v]+/g, " ").replace(/\n\s*\n+/g, "\n\n").trim();
+  const clean = text.replace(/[ \t\r\f\v]+/g, " ").replace(/^ *#{1,6} +(?=\S)/gm, "").replace(/\n\s*\n+/g, "\n\n").trim();
   let positions = [];
   for (const pattern of PATTERNS) {
     positions = [...clean.matchAll(new RegExp(pattern, "g"))].map((match) => match.index);
