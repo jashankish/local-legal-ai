@@ -538,7 +538,7 @@ def main():
         "calendar.json": build_calendar(documents, tables),
         "clauses.json": {name: build_clauses(embedder, name)
                          for name in ("license_agreement.txt", "distribution_agreement.txt",
-                                     "consulting_agreement.txt")},
+                                     "consulting_agreement.txt", "services_agreement.txt")},
         "compare.json": build_compare(embedder, documents, passages),
         "analytics.json": build_analytics(documents, passages),
         "audit.json": build_audit(documents),

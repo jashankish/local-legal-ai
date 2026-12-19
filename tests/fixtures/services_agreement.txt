@@ -1,0 +1,11 @@
+MASTER SERVICES AGREEMENT
+
+This Agreement is made on 3rd March, 2027 between Acme Holdings Ltd ("Supplier") and Beta Trading Corp ("Customer").
+
+1. SERVICES
+1.1 Supplier shall deliver the Services no later than thirty (30) days after the Effective Date.
+1.2 Customer is obliged to pay each invoice by the 15th of June, 2027, failing which interest accrues at 1.5% per month.
+
+2. LIABILITY
+2.1 Supplier shall indemnify Customer for losses up to $1.5 million, and Customer's liability is capped at £750k.
+2.2 Either party may terminate on 4th July 2027 by written notice.

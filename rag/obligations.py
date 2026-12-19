@@ -46,7 +46,7 @@ _MODALS = [
                     rf"|\bin no event (?:shall|will) (?:(?:\w+ ){{1,2}}(?:party|parties)|{_ROLES})\b"),
     ("Right", r"\b(?:shall|will) (?:receive|be entitled)\b"),  # something owed to them, not by them
     ("Obligation", r"\b(?:shall|must|(?<!at )(?<!at-)will|agrees to|covenants to|undertakes to)\b"
-                   r"|\b(?:is|are) (?:required to|responsible for|obligated to|due)\b"),
+                   r"|\b(?:is|are) (?:required to|responsible for|obligated to|obliged to|due)\b"),
     ("Right", r"\bmay\b|\b(?:is|are) (?:entitled to|eligible for)\b"),
 ]
 
@@ -97,6 +97,9 @@ def _values(pattern: re.Pattern, sentence: str) -> List[str]:
 
 
 def _iso_date(value: str) -> Optional[str]:
+    # "March 3rd, 2027" and "3rd of March, 2027" read as "March 3, 2027" and "3 March 2027".
+    value = re.sub(r"(?<=\d)(?:st|nd|rd|th)\b", "", value)
+    value = re.sub(r"\bof\s+", "", value).replace(",", "", 1) if re.match(r"\d", value) else value
     for layout in ("%B %d, %Y", "%d %B %Y", "%Y-%m-%d", "%m/%d/%Y"):
         try:
             return datetime.strptime(value, layout).date().isoformat()

@@ -9,7 +9,7 @@
 export const ORG_SUFFIX = "(?:LLC|L\\.L\\.C\\.|Inc\\.?|Incorporated|Corporation|Corp\\.?|LLP|PLLC|Ltd\\.?|LP|Co\\.)";
 const ORGANIZATION = new RegExp(`\\b((?:[A-Z][A-Za-z&'\\-]+\\s){1,5}${ORG_SUFFIX})(?=[\\s,.;)]|$)`, "g");
 const DEFINED_TERM = /\(\s*(?:the\s+)?["“]([A-Z][A-Za-z\s-]{1,40})["”]\s*\)/g;
-export const MONEY = /(?:[$€£]|\b(?:USD|EUR|GBP|CHF|CAD|AUD))\s?\d[\d,]*(?:\.\d{2})?(?:\s?(?:million|billion|thousand))?/gi;
+export const MONEY = /(?:[$€£]|\b(?:USD|EUR|GBP|CHF|CAD|AUD))\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:million|billion|thousand)\b|(?:mm|bn|m|k)\b)?/gi;
 // "thirty", "forty-five", "ninety": periods are often written out with no numeral.
 const NUMBER_WORD = "(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|"
   + "eighteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)";
@@ -22,7 +22,7 @@ export const DURATION = new RegExp(
 export const PERCENT = /\b\d+(?:\.\d+)?\s?%|\b(?:[a-z-]+\s)?\(\d+(?:\.\d+)?%\)\s?percent|\b\d+(?:\.\d+)?\spercent\b/gi;
 const MONTH = "(?:January|February|March|April|May|June|July|August|September|October|November|December)";
 export const DATE = new RegExp(
-  `\\b${MONTH}\\s\\d{1,2},\\s\\d{4}\\b|\\b\\d{1,2}\\s${MONTH}\\s\\d{4}\\b`
+  `\\b${MONTH}\\s\\d{1,2}(?:st|nd|rd|th)?,\\s\\d{4}\\b|\\b\\d{1,2}(?:st|nd|rd|th)?\\s(?:of\\s)?${MONTH},?\\s\\d{4}\\b`
   + "|\\b\\d{4}-\\d{2}-\\d{2}\\b|\\b\\d{1,2}/\\d{1,2}/\\d{4}\\b", "g");
 export const GOVERNING_LAW = /laws of the (State|Commonwealth) of ([A-Z][a-z]+(?:\s[A-Z][a-z]+)?)/g;
 const CITATION = new RegExp(

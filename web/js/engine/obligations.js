@@ -38,7 +38,7 @@ const MODALS = [
   ["Prohibition", new RegExp(String.raw`\b(?:shall|may|must|will) not\b|\bneither party\b.*?\b(?:shall|may|will)\b`
     + String.raw`|\bin no event (?:shall|will) (?:(?:\w+ ){1,2}(?:party|parties)|${ROLES})\b`, "i")],
   ["Right", /\b(?:shall|will) (?:receive|be entitled)\b/i],
-  ["Obligation", /\b(?:shall|must|(?<!at )(?<!at-)will|agrees to|covenants to|undertakes to)\b|\b(?:is|are) (?:required to|responsible for|obligated to|due)\b/i],
+  ["Obligation", /\b(?:shall|must|(?<!at )(?<!at-)will|agrees to|covenants to|undertakes to)\b|\b(?:is|are) (?:required to|responsible for|obligated to|obliged to|due)\b/i],
   ["Right", /\bmay\b|\b(?:is|are) (?:entitled to|eligible for)\b/i],
 ];
 
@@ -67,7 +67,7 @@ export function splitSentences(text) {
 }
 
 // "ARTICLE V - LIMITATION OF LIABILITY" sitting in front of its first sub-clause.
-const ARTICLE_LEAD = /^\s*(?:Section|SECTION|Article|ARTICLE|Chapter|CHAPTER|Part|PART)\s+(?:\d+|[IVXL]+)\b[\s.:\-–—]*(?:[A-Za-z&,'/]+\s+){0,8}?(?=\d+\.\d+)/;
+const ARTICLE_LEAD = /^\s*(?:(?:Section|SECTION|Article|ARTICLE|Chapter|CHAPTER|Part|PART)\s+(?:\d+|[IVXL]+)\b[\s.:\-–—]*|\d+\.\s+)(?:[A-Za-z&,'/]+\s+){0,8}?(?=\d+\.\d+)/;
 
 export function withoutHeading(clause, title) {
   const text = clause.replace(ARTICLE_LEAD, "");
@@ -82,7 +82,10 @@ export const values = (pattern, sentence) => [...new Set([...sentence.matchAll(p
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august",
   "september", "october", "november", "december"];
 
-function isoDate(value) {
+function isoDate(raw) {
+  // "March 3rd, 2027" and "3rd of March, 2027" read as "March 3, 2027" and "3 March 2027".
+  let value = raw.replace(/(?<=\d)(?:st|nd|rd|th)\b/g, "");
+  if (/^\d/.test(value)) value = value.replace(/\bof\s+/, "").replace(",", "");
   let month; let day; let year;
   let parts = value.match(/^([A-Za-z]+) (\d{1,2}), (\d{4})$/);
   if (parts) [month, day, year] = [MONTHS.indexOf(parts[1].toLowerCase()) + 1, +parts[2], +parts[3]];

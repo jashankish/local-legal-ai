@@ -31,6 +31,12 @@
 - CSV exports can't carry spreadsheet formulas from document text.
 
 ### Fixed
+- Amounts with decimals were cut short: "$1.5 million" was read as "$1", "£1.2m" as "£1" and
+  "$2.5M" as "$2" in obligations, key figures and version comparison. Decimals and the
+  `m`, `mm`, `bn`, `k` abbreviations are now kept. Dates written "March 3rd, 2027" or
+  "3rd of June, 2027" are now key dates, and "is obliged to" counts as a duty. Upload
+  affected documents again to refresh their obligations.
+- The web demo now reads `1. SERVICES` / `1.1` contracts clause by clause, as the product does.
 - Questions find clauses the embedding model missed: keyword ranking is now
   combined with vector search.
 - Word files no longer lose tables, list numbers or tracked insertions.

@@ -12,7 +12,8 @@ ORG_SUFFIX = r"(?:LLC|L\.L\.C\.|Inc\.?|Incorporated|Corporation|Corp\.?|LLP|PLLC
 ORGANIZATION = re.compile(rf"\b((?:[A-Z][A-Za-z&'\-]+\s){{1,5}}{ORG_SUFFIX})(?=[\s,.;)]|$)")
 DEFINED_TERM = re.compile(r'\(\s*(?:the\s+)?["“]([A-Z][A-Za-z\s\-]{1,40})["”]\s*\)')
 MONEY = re.compile(
-    r"(?:[$€£]|\b(?:USD|EUR|GBP|CHF|CAD|AUD))\s?\d[\d,]*(?:\.\d{2})?(?:\s?(?:million|billion|thousand))?",
+    # "$1.5 million", "£1.2m", "$2.5M", "$500k" and "$1,200.50": the decimals are part of the figure.
+    r"(?:[$€£]|\b(?:USD|EUR|GBP|CHF|CAD|AUD))\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:million|billion|thousand)\b|(?:mm|bn|m|k)\b)?",
     re.IGNORECASE,
 )
 # "thirty", "forty-five", "ninety": periods are often written out with no numeral.
@@ -28,7 +29,8 @@ PERCENT = re.compile(r"\b\d+(?:\.\d+)?\s?%|\b(?:[a-z\-]+\s)?\(\d+(?:\.\d+)?%\)\s
                      re.IGNORECASE)
 _MONTH = r"(?:January|February|March|April|May|June|July|August|September|October|November|December)"
 DATE = re.compile(
-    rf"\b{_MONTH}\s\d{{1,2}},\s\d{{4}}\b|\b\d{{1,2}}\s{_MONTH}\s\d{{4}}\b"
+    # "March 3, 2027", "March 3rd, 2027", "3 March 2027", "3rd of March, 2027"
+    rf"\b{_MONTH}\s\d{{1,2}}(?:st|nd|rd|th)?,\s\d{{4}}\b|\b\d{{1,2}}(?:st|nd|rd|th)?\s(?:of\s)?{_MONTH},?\s\d{{4}}\b"
     r"|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}/\d{1,2}/\d{4}\b"
 )
 GOVERNING_LAW = re.compile(r"laws of the (State|Commonwealth) of ([A-Z][a-z]+(?:\s[A-Z][a-z]+)?)")

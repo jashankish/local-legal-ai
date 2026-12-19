@@ -8,9 +8,13 @@ const KEYWORDS = "(?:Section|SECTION|Article|ARTICLE|Chapter|CHAPTER|Part|PART)\
 // What follows a heading's number: punctuation, the end of the line or a capitalised
 // title. "Section 4 of the Manual" wrapped onto a new line is a cross-reference.
 const HEADING_FOLLOWS = String.raw`(?=[ \t]*(?:[.:\-–—]|\n|$)|[ \t]+["“(A-Z])`;
-const BOUNDARY = String.raw`\n\s*(?:${KEYWORDS}${HEADING_FOLLOWS}|`
+// "1. SERVICES" or "2. Term and Termination" alone on its line: the heading above "1.1", "1.2"...
+const TITLE_WORD = String.raw`[A-Z][A-Za-z&'’/,\-]*`;
+const TITLE_PHRASE = String.raw`${TITLE_WORD}(?:[ \t]+(?:and|of|the|or|for|to|in|a|an|on|with|by|at|from|${TITLE_WORD})){0,7}[ \t]*`;
+const OWN_LINE_TITLE = `${TITLE_PHRASE}(?=\\n)`;
+const BOUNDARY = String.raw`\n\s*(?:${KEYWORDS}${HEADING_FOLLOWS}|\d+\.[ \t]+${OWN_LINE_TITLE}|`
   + String.raw`\d+\.\d+(?:\.\d+)*\.?(?=\s+["“A-Z])(?!\s+(?:Million|Billion|Thousand|Percent)\b))`;
-const BARE_HEADING = new RegExp(`^\\s*${KEYWORDS}[^\\n.;]{0,80}$`);
+const BARE_HEADING = new RegExp(`^\\s*(?:${KEYWORDS}[^\\n.;]{0,80}|\\d+\\.[ \\t]+${TITLE_PHRASE})$`);
 const SUB_NUMBERED = /^\s*(\d+(?:\.\d+)+)\.?\s+(?=["“A-Z])(?:([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$))?/;
 const NUMBERED = new RegExp(String.raw`^\s*(Section|Article|Chapter|Part|Clause)\s+(\d+(?:\.\d+)*|[IVXL]+|${NUMBER_WORDS})\b(?:\s*[.:\-–—]?\s*([A-Z][^.:\n]{1,60}?)\s*(?=[.:]|\n|$))?`, "i");
 const PLAIN_NUMBERED = /^\s*(\d+(?:\.\d+)*)\.\s+([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$)/;

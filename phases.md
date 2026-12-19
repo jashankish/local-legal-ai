@@ -250,11 +250,18 @@ First iteration of the feature-expansion plan — the foundation for matters, re
 - [✅] GitHub Actions removed. `scripts/ci.sh` runs the same pipeline locally — Python suite, demo-data drift check, a fresh testing environment on shifted ports (`DEMO_PORT_OFFSET`) beside your own, the web demo in Chromium/Firefox/WebKit, and the Docker stack in a temporary worktree when a Docker daemon is running
 - [✅] `.githooks/pre-push` runs `scripts/ci.sh --quick` before every push; the YapperTech deploy and release scripts run `scripts/ci.sh --web` before publishing the web demo
 
+## Phase 25: Extraction Accuracy and Web Demo Parity ✅ **COMPLETE** (2026-12-19)
+- [✅] Matters, obligations and key dates, version comparison, answer feedback, backup/restore, persistent sign-in lockouts and keyword+vector retrieval are all shipped (roadmap items 1, 2, 3 and 5 below are done)
+- [✅] Word headers, footers and footnotes are read; PDF running headers are kept out of clauses; CSV exports are formula-safe
+- [✅] Decimal and abbreviated amounts ("$1.5 million", "£1.2m"), ordinal dates and "is obliged to" extracted correctly
+- [✅] Web demo splits `1. SERVICES` / `1.1` contracts like the product; `tests/fixtures/services_agreement.txt` holds both to the same output
+
 ## Remaining Work (toward the advertised feature set)
 Tracked honestly here; items move into a numbered phase when completed.
 - None outstanding. See the roadmap below.
 
 ## Roadmap (next steps)
+Items 1, 2, 3 and 5 are done (see Phase 25); 4 and 6 remain.
 1. **Matter-level access control (ethical walls)** — tag documents with a client matter and restrict each user's search, answers and library to their matters.
 2. **Persistent sign-in throttling** — keep lockout state in SQLite so a restart doesn't reset it.
 3. **Backup and restore** — one command to snapshot `data/` (users, vector store, audit and analytics databases) consistently, plus a restore guide.

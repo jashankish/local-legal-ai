@@ -460,5 +460,118 @@
    ],
    "governing_law": []
   }
+ },
+ "services_agreement.txt": {
+  "text": "MASTER SERVICES AGREEMENT\n\nThis Agreement is made on 3rd March, 2027 between Acme Holdings Ltd (\"Supplier\") and Beta Trading Corp (\"Customer\").\n\n1. SERVICES\n1.1 Supplier shall deliver the Services no later than thirty (30) days after the Effective Date.\n1.2 Customer is obliged to pay each invoice by the 15th of June, 2027, failing which interest accrues at 1.5% per month.\n\n2. LIABILITY\n2.1 Supplier shall indemnify Customer for losses up to $1.5 million, and Customer's liability is capped at \u00a3750k.\n2.2 Either party may terminate on 4th July 2027 by written notice.\n",
+  "headings": [
+   "",
+   "1.1",
+   "1.2",
+   "2.1",
+   "2.2"
+  ],
+  "sections": [
+   {
+    "title": null,
+    "text": "MASTER SERVICES AGREEMENT This Agreement is made on 3rd March, 2027 between Acme Holdings Ltd (\"Supplier\") and Beta Trading Corp (\"Customer\")."
+   },
+   {
+    "title": "1.1",
+    "text": "1. SERVICES 1.1 Supplier shall deliver the Services no later than thirty (30) days after the Effective Date."
+   },
+   {
+    "title": "1.2",
+    "text": "1.2 Customer is obliged to pay each invoice by the 15th of June, 2027, failing which interest accrues at 1.5% per month."
+   },
+   {
+    "title": "2.1",
+    "text": "2. LIABILITY 2.1 Supplier shall indemnify Customer for losses up to $1.5 million, and Customer's liability is capped at \u00a3750k."
+   },
+   {
+    "title": "2.2",
+    "text": "2.2 Either party may terminate on 4th July 2027 by written notice."
+   }
+  ],
+  "obligations": {
+   "obligations": [
+    {
+     "party": "Supplier",
+     "type": "Obligation",
+     "category": "Other",
+     "text": "Supplier shall deliver the Services no later than thirty (30) days after the Effective Date.",
+     "amounts": [],
+     "rates": [],
+     "periods": [
+      "thirty (30) days"
+     ],
+     "dates": [],
+     "section": "1.1",
+     "confidence": "high"
+    },
+    {
+     "party": "Customer",
+     "type": "Obligation",
+     "category": "Payment",
+     "text": "Customer is obliged to pay each invoice by the 15th of June, 2027, failing which interest accrues at 1.5% per month.",
+     "amounts": [],
+     "rates": [
+      "1.5%"
+     ],
+     "periods": [],
+     "dates": [
+      "15th of June, 2027"
+     ],
+     "section": "1.2",
+     "confidence": "high"
+    },
+    {
+     "party": "Supplier",
+     "type": "Obligation",
+     "category": "Liability",
+     "text": "Supplier shall indemnify Customer for losses up to $1.5 million, and Customer's liability is capped at \u00a3750k.",
+     "amounts": [
+      "$1.5 million",
+      "\u00a3750k"
+     ],
+     "rates": [],
+     "periods": [],
+     "dates": [],
+     "section": "2.1",
+     "confidence": "high"
+    },
+    {
+     "party": "Either party",
+     "type": "Right",
+     "category": "Termination",
+     "text": "Either party may terminate on 4th July 2027 by written notice.",
+     "amounts": [],
+     "rates": [],
+     "periods": [],
+     "dates": [
+      "4th July 2027"
+     ],
+     "section": "2.2",
+     "confidence": "high"
+    }
+   ],
+   "key_dates": [
+    {
+     "date": "2027-03-03",
+     "text": "MASTER SERVICES AGREEMENT This Agreement is made on 3rd March, 2027 between Acme Holdings Ltd (\"Supplier\") and Beta Trading Corp (\"Customer\").",
+     "section": null
+    },
+    {
+     "date": "2027-06-15",
+     "text": "Customer is obliged to pay each invoice by the 15th of June, 2027, failing which interest accrues at 1.5% per month.",
+     "section": "1.2"
+    },
+    {
+     "date": "2027-07-04",
+     "text": "Either party may terminate on 4th July 2027 by written notice.",
+     "section": "2.2"
+    }
+   ],
+   "governing_law": []
+  }
  }
 }

@@ -78,3 +78,26 @@ def test_a_matter_combines_its_documents(client, admin_headers):
     finally:
         for document_id in ids:
             client.delete(f"/documents/{document_id}", headers=admin_headers)
+
+
+def test_decimal_and_abbreviated_amounts_keep_their_figures():
+    from rag.legal_insights import MONEY
+    found = {text: MONEY.findall(text) for text in
+             ["$1.5 million", "£1.2m", "$2.5M.", "$500k", "USD 1.25 billion", "$1,200.50", "$5 per month"]}
+    assert found["$1.5 million"] == ["$1.5 million"]
+    assert found["£1.2m"] == ["£1.2m"]
+    assert found["$2.5M."] == ["$2.5M"]
+    assert found["$500k"] == ["$500k"]
+    assert found["USD 1.25 billion"] == ["USD 1.25 billion"]
+    assert found["$1,200.50"] == ["$1,200.50"]
+    assert found["$5 per month"] == ["$5"]
+
+
+def test_ordinal_dates_become_key_dates_and_obliged_is_a_duty():
+    from rag.obligations import extract
+    result = extract([{"title": "Payment", "text": (
+        "Customer is obliged to pay by March 3rd, 2027. "
+        "Supplier shall deliver on the 15th of June, 2027 or on 4th July 2027.")}])
+    assert [d["date"] for d in result["key_dates"]] == ["2027-03-03", "2027-06-15", "2027-07-04"]
+    assert result["obligations"][0]["type"] == "Obligation"
+    assert result["obligations"][0]["party"] == "Customer"
