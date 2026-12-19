@@ -101,3 +101,11 @@ def test_ordinal_dates_become_key_dates_and_obliged_is_a_duty():
     assert [d["date"] for d in result["key_dates"]] == ["2027-03-03", "2027-06-15", "2027-07-04"]
     assert result["obligations"][0]["type"] == "Obligation"
     assert result["obligations"][0]["party"] == "Customer"
+
+
+def test_day_first_slash_dates_are_key_dates_when_unambiguous():
+    from rag.obligations import extract
+    result = extract([{"title": "Delivery", "text": (
+        "Supplier shall deliver by 31/12/2027. Customer shall pay by 03/04/2027.")}])
+    # 31/12 can only be day first; 03/04 keeps the US reading it always had.
+    assert [d["date"] for d in result["key_dates"]] == ["2027-03-04", "2027-12-31"]

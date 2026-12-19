@@ -94,7 +94,9 @@ function isoDate(raw) {
   } else if ((parts = value.match(/^(\d{4})-(\d{2})-(\d{2})$/))) {
     [year, month, day] = [+parts[1], +parts[2], +parts[3]];
   } else if ((parts = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/))) {
-    [month, day, year] = [+parts[1], +parts[2], +parts[3]];
+    // "31/12/2027" can only be day first; "03/04/2027" is read the US way.
+    [month, day, year] = +parts[1] > 12 && +parts[2] <= 12
+      ? [+parts[2], +parts[1], +parts[3]] : [+parts[1], +parts[2], +parts[3]];
   } else return null;
   const date = new Date(Date.UTC(year, month - 1, day));
   const valid = month > 0 && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;

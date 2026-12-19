@@ -92,6 +92,14 @@ for (const [name, { text, headings, sections, obligations }] of Object.entries(a
     `python ${canonical(obligations).slice(0, 600)}\n          js     ${canonical(actual).slice(0, 600)}`);
 }
 
+{
+  const dated = extractObligations([{ title: "Delivery",
+    text: "Supplier shall deliver by 31/12/2027. Customer shall pay by 03/04/2027." }]);
+  check("day-first slash dates match Python (31/12/2027 is Dec 31; 03/04/2027 stays US)",
+    canonical(dated.key_dates.map((d) => d.date)) === canonical(["2027-03-04", "2027-12-31"]),
+    canonical(dated.key_dates.map((d) => d.date)));
+}
+
 console.log("\nCalendar export matches the Python one");
 {
   const { entries, expected } = await readJson("calendar.json");

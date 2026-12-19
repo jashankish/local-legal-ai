@@ -36,6 +36,9 @@
   `m`, `mm`, `bn`, `k` abbreviations are now kept. Dates written "March 3rd, 2027" or
   "3rd of June, 2027" are now key dates, and "is obliged to" counts as a duty. Upload
   affected documents again to refresh their obligations.
+- Dates written day first with slashes ("31/12/2027") were missing from key dates and the
+  calendar export; they are now read when the day cannot be a month. "03/04/2027" is still
+  read the US way. Upload affected documents again to refresh their key dates.
 - The web demo now reads `1. SERVICES` / `1.1` contracts clause by clause, as the product does.
 - Questions find clauses the embedding model missed: keyword ranking is now
   combined with vector search.

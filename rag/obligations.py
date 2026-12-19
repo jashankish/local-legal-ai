@@ -100,6 +100,10 @@ def _iso_date(value: str) -> Optional[str]:
     # "March 3rd, 2027" and "3rd of March, 2027" read as "March 3, 2027" and "3 March 2027".
     value = re.sub(r"(?<=\d)(?:st|nd|rd|th)\b", "", value)
     value = re.sub(r"\bof\s+", "", value).replace(",", "", 1) if re.match(r"\d", value) else value
+    # "31/12/2027" can only be day first; "03/04/2027" is read the US way, as before.
+    slash = re.fullmatch(r"(\d{1,2})/(\d{1,2})/(\d{4})", value)
+    if slash and int(slash.group(1)) > 12 >= int(slash.group(2)):
+        value = f"{slash.group(2)}/{slash.group(1)}/{slash.group(3)}"
     for layout in ("%B %d, %Y", "%d %B %Y", "%Y-%m-%d", "%m/%d/%Y"):
         try:
             return datetime.strptime(value, layout).date().isoformat()
