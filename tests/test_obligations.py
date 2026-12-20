@@ -109,3 +109,13 @@ def test_day_first_slash_dates_are_key_dates_when_unambiguous():
         "Supplier shall deliver by 31/12/2027. Customer shall pay by 03/04/2027.")}])
     # 31/12 can only be day first; 03/04 keeps the US reading it always had.
     assert [d["date"] for d in result["key_dates"]] == ["2027-03-04", "2027-12-31"]
+
+
+def test_abbreviated_months_and_commaless_dates_are_key_dates():
+    from rag.obligations import extract
+
+    sections = [{"title": "Dates", "text": (
+        "Supplier shall deliver by Dec. 31, 2027. Customer shall pay by 5 Sept 2027. "
+        "Buyer shall collect on March 3 2027. Tenant shall vacate by Sept. 1, 2027.")}]
+    assert [d["date"] for d in extract(sections)["key_dates"]] == [
+        "2027-03-03", "2027-09-01", "2027-09-05", "2027-12-31"]

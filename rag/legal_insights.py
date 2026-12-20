@@ -27,10 +27,12 @@ DURATION = re.compile(
 )
 PERCENT = re.compile(r"\b\d+(?:\.\d+)?\s?%|\b(?:[a-z\-]+\s)?\(\d+(?:\.\d+)?%\)\s?percent|\b\d+(?:\.\d+)?\spercent\b",
                      re.IGNORECASE)
-_MONTH = r"(?:January|February|March|April|May|June|July|August|September|October|November|December)"
+# Full names, or the usual abbreviations with an optional full stop: "Dec. 31, 2027", "31 Sept 2027".
+_MONTH = (r"(?:January|February|March|April|May|June|July|August|September|October|November|December"
+          r"|(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.?)")
 DATE = re.compile(
-    # "March 3, 2027", "March 3rd, 2027", "3 March 2027", "3rd of March, 2027"
-    rf"\b{_MONTH}\s\d{{1,2}}(?:st|nd|rd|th)?,\s\d{{4}}\b|\b\d{{1,2}}(?:st|nd|rd|th)?\s(?:of\s)?{_MONTH},?\s\d{{4}}\b"
+    # "March 3, 2027", "March 3 2027", "March 3rd, 2027", "3 March 2027", "3rd of March, 2027"
+    rf"\b{_MONTH}\s\d{{1,2}}(?:st|nd|rd|th)?,?\s\d{{4}}\b|\b\d{{1,2}}(?:st|nd|rd|th)?\s(?:of\s)?{_MONTH},?\s\d{{4}}\b"
     r"|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}/\d{1,2}/\d{4}\b"
 )
 GOVERNING_LAW = re.compile(r"laws of the (State|Commonwealth) of ([A-Z][a-z]+(?:\s[A-Z][a-z]+)?)")

@@ -31,6 +31,10 @@
 - CSV exports can't carry spreadsheet formulas from document text.
 
 ### Fixed
+- Dates written with an abbreviated month ("Dec. 31, 2027", "5 Sept 2027") or without the
+  comma ("March 3 2027") were missing from key dates, the calendar export and version
+  comparison. They are read now, in the app and the web demo. Upload affected documents
+  again to refresh their key dates.
 - Amounts with decimals were cut short: "$1.5 million" was read as "$1", "£1.2m" as "£1" and
   "$2.5M" as "$2" in obligations, key figures and version comparison. Decimals and the
   `m`, `mm`, `bn`, `k` abbreviations are now kept. Dates written "March 3rd, 2027" or

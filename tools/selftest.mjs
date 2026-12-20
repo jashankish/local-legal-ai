@@ -93,6 +93,14 @@ for (const [name, { text, headings, sections, obligations }] of Object.entries(a
 }
 
 {
+  const dated = extractObligations([{ title: "Dates",
+    text: "Supplier shall deliver by Dec. 31, 2027. Customer shall pay by 5 Sept 2027. Buyer shall collect on March 3 2027." }]);
+  check("abbreviated months and comma-less dates match Python",
+    canonical(dated.key_dates.map((d) => d.date)) === canonical(["2027-03-03", "2027-09-05", "2027-12-31"]),
+    canonical(dated.key_dates.map((d) => d.date)));
+}
+
+{
   const dated = extractObligations([{ title: "Delivery",
     text: "Supplier shall deliver by 31/12/2027. Customer shall pay by 03/04/2027." }]);
   check("day-first slash dates match Python (31/12/2027 is Dec 31; 03/04/2027 stays US)",

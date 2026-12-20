@@ -96,10 +96,24 @@ def _values(pattern: re.Pattern, sentence: str) -> List[str]:
     return list(dict.fromkeys(m.group(0).strip(" ,.;") for m in pattern.finditer(sentence)))
 
 
+_MONTH_NAMES = {name[:3].lower(): name for name in (
+    "January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+    "November", "December")}
+
+
 def _iso_date(value: str) -> Optional[str]:
     # "March 3rd, 2027" and "3rd of March, 2027" read as "March 3, 2027" and "3 March 2027".
     value = re.sub(r"(?<=\d)(?:st|nd|rd|th)\b", "", value)
     value = re.sub(r"\bof\s+", "", value).replace(",", "", 1) if re.match(r"\d", value) else value
+    # "Dec. 31 2027" and "31 Sept 2027": spell the month out, as the layouts below expect.
+    named = re.fullmatch(r"([A-Za-z]{3,9})\.? (\d{1,2}),? (\d{4})|(\d{1,2}) ([A-Za-z]{3,9})\.?,? (\d{4})", value)
+    if named:
+        if named.group(1):
+            month = _MONTH_NAMES.get(named.group(1).lower()[:3])
+            value = f"{month} {named.group(2)}, {named.group(3)}" if month else value
+        else:
+            month = _MONTH_NAMES.get(named.group(5).lower()[:3])
+            value = f"{named.group(4)} {month} {named.group(6)}" if month else value
     # "31/12/2027" can only be day first; "03/04/2027" is read the US way, as before.
     slash = re.fullmatch(r"(\d{1,2})/(\d{1,2})/(\d{4})", value)
     if slash and int(slash.group(1)) > 12 >= int(slash.group(2)):

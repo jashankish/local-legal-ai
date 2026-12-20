@@ -82,15 +82,23 @@ export const values = (pattern, sentence) => [...new Set([...sentence.matchAll(p
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august",
   "september", "october", "november", "december"];
 
+function monthNumber(word) {
+  const key = word.toLowerCase().slice(0, 3);
+  return MONTHS.findIndex((name) => name.slice(0, 3) === key) + 1;
+}
+
 function isoDate(raw) {
   // "March 3rd, 2027" and "3rd of March, 2027" read as "March 3, 2027" and "3 March 2027".
   let value = raw.replace(/(?<=\d)(?:st|nd|rd|th)\b/g, "");
   if (/^\d/.test(value)) value = value.replace(/\bof\s+/, "").replace(",", "");
+  // "Dec. 31 2027" and "31 Sept 2027": the same readings with the month abbreviated and commas optional.
+  value = value.replace(/^([A-Za-z]{3,9})\.? (\d{1,2}),? (\d{4})$/, "$1 $2, $3")
+    .replace(/^(\d{1,2}) ([A-Za-z]{3,9})\.?,? (\d{4})$/, "$1 $2 $3");
   let month; let day; let year;
   let parts = value.match(/^([A-Za-z]+) (\d{1,2}), (\d{4})$/);
-  if (parts) [month, day, year] = [MONTHS.indexOf(parts[1].toLowerCase()) + 1, +parts[2], +parts[3]];
+  if (parts) [month, day, year] = [monthNumber(parts[1]), +parts[2], +parts[3]];
   else if ((parts = value.match(/^(\d{1,2}) ([A-Za-z]+) (\d{4})$/))) {
-    [day, month, year] = [+parts[1], MONTHS.indexOf(parts[2].toLowerCase()) + 1, +parts[3]];
+    [day, month, year] = [+parts[1], monthNumber(parts[2]), +parts[3]];
   } else if ((parts = value.match(/^(\d{4})-(\d{2})-(\d{2})$/))) {
     [year, month, day] = [+parts[1], +parts[2], +parts[3]];
   } else if ((parts = value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/))) {
