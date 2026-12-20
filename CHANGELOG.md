@@ -43,6 +43,9 @@
 - Dates written day first with slashes ("31/12/2027") were missing from key dates and the
   calendar export; they are now read when the day cannot be a month. "03/04/2027" is still
   read the US way. Upload affected documents again to refresh their key dates.
+- Contracts whose clauses are headed `Clause 1 Definitions` / `CLAUSE 3. TERMINATION` are read
+  clause by clause and cited by heading, in the app and the web demo (they used to load as
+  one block). Upload such documents again.
 - The web demo now reads `1. SERVICES` / `1.1` contracts clause by clause, as the product does.
 - Questions find clauses the embedding model missed: keyword ranking is now
   combined with vector search.

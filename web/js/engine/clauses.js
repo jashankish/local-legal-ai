@@ -3,7 +3,7 @@
 
 const NUMBER_WORDS = "One|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten|Eleven|Twelve|Thirteen|Fourteen|"
   + "Fifteen|Sixteen|Seventeen|Eighteen|Nineteen|Twenty";
-const KEYWORDS = "(?:Section|SECTION|Article|ARTICLE|Chapter|CHAPTER|Part|PART)\\s+(?:\\d+|[IVXL]+\\b|"
+const KEYWORDS = "(?:Section|SECTION|Article|ARTICLE|Chapter|CHAPTER|Part|PART|Clause|CLAUSE)\\s+(?:\\d+|[IVXL]+\\b|"
   + `(?:${NUMBER_WORDS}|${NUMBER_WORDS.toUpperCase()})\\b)`;
 // What follows a heading's number: punctuation, the end of the line or a capitalised
 // title. "Section 4 of the Manual" wrapped onto a new line is a cross-reference.

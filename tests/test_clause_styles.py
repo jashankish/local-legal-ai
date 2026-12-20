@@ -95,3 +95,13 @@ def test_section_sign_contract_fixture():
         titles = _titles(handle.read())
     assert titles == [None, "§ 1 Services", "§ 2 Fees and Payment", "§ 3 Confidentiality",
                       "§ 4 Term and Termination", "§ 5 Governing Law"]
+
+
+def test_contracts_headed_clause_n_are_read_clause_by_clause():
+    text = ("SUPPLY AGREEMENT\n\nClause 1 Definitions\nTerm means the period of this agreement.\n\n"
+            "Clause 2 Fees\nThe Client shall pay $500 each month.\n\n"
+            "CLAUSE 3. TERMINATION\nEither party may end this agreement.\n\n"
+            "Clause 4 of the Quality Manual\nwraps and is not a heading in this sentence.")
+    chunks = Chunker().chunk_legal_document(text, {})
+    titles = [c["metadata"].get("section_title") for c in chunks]
+    assert titles[:4] == [None, "Clause 1. Definitions", "Clause 2. Fees", "Clause 3. TERMINATION"], titles

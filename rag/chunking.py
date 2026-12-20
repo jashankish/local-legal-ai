@@ -18,7 +18,7 @@ _ROMAN_NUMBERED = re.compile(r"\s*([IVXL]+)\.\s+([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]
 _PLAIN_NUMBERED = re.compile(r"\s*(\d+(?:\.\d+)*)\.\s+([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$)")
 # "4.1 Fees." - a dotted sub-clause number needs no full stop after it.
 _SUB_NUMBERED = re.compile(r"\s*(\d+(?:\.\d+)+)\.?\s+(?=[\"“A-Z])(?:([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$))?")
-_KEYWORDS = (r"(?:Section|SECTION|Article|ARTICLE|Chapter|CHAPTER|Part|PART)\s+(?:\d+|[IVXL]+\b|"
+_KEYWORDS = (r"(?:Section|SECTION|Article|ARTICLE|Chapter|CHAPTER|Part|PART|Clause|CLAUSE)\s+(?:\d+|[IVXL]+\b|"
              rf"(?:{_NUMBER_WORDS}|{_NUMBER_WORDS.upper()})\b)")
 # What follows a heading's number: punctuation, the end of the line or a capitalised title.
 # "Section 4 of the Manual" that wrapped onto a new line is a cross-reference, not a heading.

@@ -151,6 +151,12 @@ console.log("\nClause splitting reproduces the indexed passages");
     `got ${rebuilt.length}: ${JSON.stringify(rebuilt.map((part) => part.slice(0, 24)))}`);
   check("clause headings are recovered",
     sectionTitle(rebuilt[1]) === "Section 1. Services", sectionTitle(rebuilt[1]));
+
+  const clauseWord = splitIntoClauses(
+    "SUPPLY AGREEMENT\n\nClause 1 Definitions\nTerm means the period.\n\n" +
+    "Clause 2 Fees\nThe Client shall pay $500.\n\nCLAUSE 3. TERMINATION\nEither party may end this.");
+  check('contracts headed "Clause 1" split clause by clause', clauseWord.length === 4,
+    `got ${clauseWord.length}`);
 }
 
 console.log("\nRetrieval finds the clause that answers the question");
