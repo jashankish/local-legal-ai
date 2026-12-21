@@ -3,8 +3,11 @@
 
 const NUMBER_WORDS = "One|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten|Eleven|Twelve|Thirteen|Fourteen|"
   + "Fifteen|Sixteen|Seventeen|Eighteen|Nineteen|Twenty";
-const KEYWORDS = "(?:Section|SECTION|Article|ARTICLE|Chapter|CHAPTER|Part|PART|Clause|CLAUSE)\\s+(?:\\d+|[IVXL]+\\b|"
-  + `(?:${NUMBER_WORDS}|${NUMBER_WORDS.toUpperCase()})\\b)`;
+// "Schedule A", "Exhibit 2", "Annex B": attachments are not part of the clause above them.
+const ATTACHMENTS = "(?:Schedule|SCHEDULE|Exhibit|EXHIBIT|Annex|ANNEX|Annexure|ANNEXURE|Appendix|APPENDIX|"
+  + "Attachment|ATTACHMENT)\\s+(?:[A-Z]|\\d+|[IVXL]+)\\b";
+const KEYWORDS = "(?:(?:Section|SECTION|Article|ARTICLE|Chapter|CHAPTER|Part|PART|Clause|CLAUSE)\\s+(?:\\d+|[IVXL]+\\b|"
+  + `(?:${NUMBER_WORDS}|${NUMBER_WORDS.toUpperCase()})\\b)|${ATTACHMENTS})`;
 // What follows a heading's number: punctuation, the end of the line or a capitalised
 // title. "Section 4 of the Manual" wrapped onto a new line is a cross-reference.
 const HEADING_FOLLOWS = String.raw`(?=[ \t]*(?:[.:\-–—]|\n|$)|[ \t]+["“(A-Z])`;
@@ -16,7 +19,7 @@ const BOUNDARY = String.raw`\n\s*(?:${KEYWORDS}${HEADING_FOLLOWS}|\d+\.[ \t]+${O
   + String.raw`\d+\.\d+(?:\.\d+)*\.?(?=\s+["“A-Z])(?!\s+(?:Million|Billion|Thousand|Percent)\b))`;
 const BARE_HEADING = new RegExp(`^\\s*(?:${KEYWORDS}[^\\n.;]{0,80}|\\d+\\.[ \\t]+${TITLE_PHRASE})$`);
 const SUB_NUMBERED = /^\s*(\d+(?:\.\d+)+)\.?\s+(?=["“A-Z])(?:([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$))?/;
-const NUMBERED = new RegExp(String.raw`^\s*(Section|Article|Chapter|Part|Clause)\s+(\d+(?:\.\d+)*|[IVXL]+|${NUMBER_WORDS})\b(?:\s*[.:\-–—]?\s*([A-Z][^.:\n]{1,60}?)\s*(?=[.:]|\n|$))?`, "i");
+const NUMBERED = new RegExp(String.raw`^\s*(Section|Article|Chapter|Part|Clause|Schedule|Exhibit|Annex|Annexure|Appendix|Attachment)\s+(\d+(?:\.\d+)*|[IVXL]+|${NUMBER_WORDS}|[A-Z])\b(?:\s*[.:\-–—]?\s*([A-Z][^.:\n]{1,60}?)\s*(?=[.:]|\n|$))?`, "i");
 const PLAIN_NUMBERED = /^\s*(\d+(?:\.\d+)*)\.\s+([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$)/;
 // "1) Term", "§ 2 Payment" and "II. FEES": other ways contracts number their headings.
 const PAREN_NUMBERED = /^\s*(\d+)\)\s+([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$)/;

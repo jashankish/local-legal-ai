@@ -31,6 +31,10 @@
 - CSV exports can't carry spreadsheet formulas from document text.
 
 ### Fixed
+- Schedules, exhibits, annexes and appendices ("Schedule A", "EXHIBIT B - SERVICE LEVELS") were
+  folded into the clause above them, so their obligations and dates were cited under the wrong
+  section. They are now clauses of their own, in the app and the web demo. Upload affected
+  documents again to refresh.
 - Dates written with dots ("01.02.2027", "31.12.2027") were missing from key dates, the
   calendar export and version comparison. They are read day first, in the app and the web
   demo. Contracts whose clauses are lettered with a title ("(a) Payment.") are now cited by

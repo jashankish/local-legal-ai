@@ -110,3 +110,38 @@ def test_contracts_headed_clause_n_are_read_clause_by_clause():
 def test_lettered_clauses_with_titles_are_cited_by_letter():
     assert section_heading("(a) Payment. Client shall pay Provider.") == "(a) Payment"
     assert section_heading("(c) the Tenant shall pay rent.") is None
+
+
+SCHEDULED = """SERVICES AGREEMENT
+
+Section 1. Fees
+The Customer shall pay the Supplier $500 per month.
+
+Section 2. Liability
+The Supplier's total liability shall not exceed $1,000.
+
+Schedule A
+The Supplier will provide hosting by 15 March 2027.
+
+EXHIBIT B - SERVICE LEVELS
+The Supplier shall respond within 4 hours.
+"""
+
+
+def test_schedules_and_exhibits_are_not_part_of_the_clause_above():
+    chunks = Chunker().chunk_legal_document(SCHEDULED, {})
+    sections = reassemble_sections([f"{i:04d}" for i in range(len(chunks))], [c["text"] for c in chunks],
+                                   [c["metadata"] for c in chunks])
+    assert [s["title"] for s in sections] == [None, "Section 1. Fees", "Section 2. Liability",
+                                              "Schedule A", "Exhibit B. SERVICE LEVELS"]
+    rows = {(r["section"], r["party"]) for r in obligations.extract(sections)["obligations"]}
+    assert ("Schedule A", "Supplier") in rows
+    assert ("Section 2. Liability", "Supplier") in rows
+    assert section_heading("Annex 3 Pricing\nFees apply.") == "Annex 3. Pricing"
+
+
+def test_a_wrapped_reference_to_a_schedule_is_not_a_heading():
+    text = ("1. Fees\nPayment is due as set out in\nSchedule A shall apply to all fees.\n\n"
+            "2. Term\nThis runs two years.\n")
+    sections = Chunker()._split_by_legal_sections("\n" + text)
+    assert not any(s.startswith("Schedule A") for s in sections)

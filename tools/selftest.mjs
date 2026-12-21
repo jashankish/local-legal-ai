@@ -169,6 +169,14 @@ console.log("\nClause splitting reproduces the indexed passages");
     "Clause 2 Fees\nThe Client shall pay $500.\n\nCLAUSE 3. TERMINATION\nEither party may end this.");
   check('contracts headed "Clause 1" split clause by clause', clauseWord.length === 4,
     `got ${clauseWord.length}`);
+
+  const scheduled = splitIntoClauses(
+    "SERVICES AGREEMENT\n\nSection 1. Fees\nThe Customer shall pay $500.\n\n" +
+    "Section 2. Liability\nLiability shall not exceed $1,000.\n\n" +
+    "Schedule A\nThe Supplier will provide hosting.\n\nEXHIBIT B - SERVICE LEVELS\nThe Supplier shall respond within 4 hours.");
+  check("schedules and exhibits are clauses of their own", scheduled.length === 5
+    && sectionTitle(scheduled[3]) === "Schedule A" && sectionTitle(scheduled[4]) === "Exhibit B. SERVICE LEVELS",
+    JSON.stringify(scheduled.map((part) => sectionTitle(part))));
 }
 
 console.log("\nRetrieval finds the clause that answers the question");
