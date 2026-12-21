@@ -31,6 +31,10 @@
 - CSV exports can't carry spreadsheet formulas from document text.
 
 ### Fixed
+- Dates written with dots ("01.02.2027", "31.12.2027") were missing from key dates, the
+  calendar export and version comparison. They are read day first, in the app and the web
+  demo. Contracts whose clauses are lettered with a title ("(a) Payment.") are now cited by
+  that heading instead of showing no section. Upload affected documents again to refresh.
 - Dates written with an abbreviated month ("Dec. 31, 2027", "5 Sept 2027") or without the
   comma ("March 3 2027") were missing from key dates, the calendar export and version
   comparison. They are read now, in the app and the web demo. Upload affected documents

@@ -25,7 +25,8 @@ const MONTH = "(?:January|February|March|April|May|June|July|August|September|Oc
   + "|(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\\.?)";
 export const DATE = new RegExp(
   `\\b${MONTH}\\s\\d{1,2}(?:st|nd|rd|th)?,?\\s\\d{4}\\b|\\b\\d{1,2}(?:st|nd|rd|th)?\\s(?:of\\s)?${MONTH},?\\s\\d{4}\\b`
-  + "|\\b\\d{4}-\\d{2}-\\d{2}\\b|\\b\\d{1,2}/\\d{1,2}/\\d{4}\\b", "g");
+  + "|\\b\\d{4}-\\d{2}-\\d{2}\\b|\\b\\d{1,2}/\\d{1,2}/\\d{4}\\b"
+  + "|(?<![\\d.])\\d{1,2}\\.\\d{1,2}\\.(?:19|20)\\d{2}(?![\\d.]\\d)", "g");
 export const GOVERNING_LAW = /laws of the (State|Commonwealth) of ([A-Z][a-z]+(?:\s[A-Z][a-z]+)?)/g;
 const CITATION = new RegExp(
   "\\b\\d+\\s+U\\.S\\.C\\.?\\s*§+\\s*\\d+[a-z]?\\b" +

@@ -118,6 +118,10 @@ def _iso_date(value: str) -> Optional[str]:
     slash = re.fullmatch(r"(\d{1,2})/(\d{1,2})/(\d{4})", value)
     if slash and int(slash.group(1)) > 12 >= int(slash.group(2)):
         value = f"{slash.group(2)}/{slash.group(1)}/{slash.group(3)}"
+    # "31.12.2027" and "01.02.2027": written with dots, a date is day first.
+    dotted = re.fullmatch(r"(\d{1,2})\.(\d{1,2})\.(\d{4})", value)
+    if dotted:
+        value = f"{dotted.group(3)}-{int(dotted.group(2)):02d}-{int(dotted.group(1)):02d}"
     for layout in ("%B %d, %Y", "%d %B %Y", "%Y-%m-%d", "%m/%d/%Y"):
         try:
             return datetime.strptime(value, layout).date().isoformat()

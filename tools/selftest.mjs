@@ -108,6 +108,18 @@ for (const [name, { text, headings, sections, obligations }] of Object.entries(a
     canonical(dated.key_dates.map((d) => d.date)));
 }
 
+{
+  const dated = extractObligations([{ title: "Term",
+    text: "The lease commences 01.02.2027 and ends 31.01.2029. Version 4.2.1 of the manual applies." }]);
+  check("dotted dates are day first, like Python",
+    canonical(dated.key_dates.map((d) => d.date)) === canonical(["2027-02-01", "2029-01-31"]),
+    canonical(dated.key_dates.map((d) => d.date)));
+}
+
+check("lettered clauses are cited by letter, like Python",
+  sectionTitle("(a) Payment. Client shall pay Provider.") === "(a) Payment"
+  && sectionTitle("(c) the Tenant shall pay rent.") === "");
+
 console.log("\nCalendar export matches the Python one");
 {
   const { entries, expected } = await readJson("calendar.json");

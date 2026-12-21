@@ -105,3 +105,8 @@ def test_contracts_headed_clause_n_are_read_clause_by_clause():
     chunks = Chunker().chunk_legal_document(text, {})
     titles = [c["metadata"].get("section_title") for c in chunks]
     assert titles[:4] == [None, "Clause 1. Definitions", "Clause 2. Fees", "Clause 3. TERMINATION"], titles
+
+
+def test_lettered_clauses_with_titles_are_cited_by_letter():
+    assert section_heading("(a) Payment. Client shall pay Provider.") == "(a) Payment"
+    assert section_heading("(c) the Tenant shall pay rent.") is None

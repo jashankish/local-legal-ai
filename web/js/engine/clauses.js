@@ -20,6 +20,8 @@ const NUMBERED = new RegExp(String.raw`^\s*(Section|Article|Chapter|Part|Clause)
 const PLAIN_NUMBERED = /^\s*(\d+(?:\.\d+)*)\.\s+([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$)/;
 // "1) Term", "§ 2 Payment" and "II. FEES": other ways contracts number their headings.
 const PAREN_NUMBERED = /^\s*(\d+)\)\s+([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$)/;
+// "(a) Payment." - lettered clauses with a short title.
+const LETTERED = /^\s*(\([a-z]\))\s+([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$)/;
 const SIGN_NUMBERED = /^\s*§+\s*(\d+(?:\.\d+)*)\.?(?:\s+([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$))?/;
 const ROMAN_NUMBERED = /^\s*([IVXL]+)\.\s+([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$)/;
 const MINOR = new Set(["a", "an", "and", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with"]);
@@ -51,6 +53,8 @@ export function sectionTitle(text) {
   if (match && isTitle(match[2])) return `${match[1]}. ${match[2]}`;
   match = PAREN_NUMBERED.exec(section) || ROMAN_NUMBERED.exec(section);
   if (match && isTitle(match[2])) return `${match[1]}. ${match[2]}`;
+  match = LETTERED.exec(section);
+  if (match && isTitle(match[2])) return `${match[1]} ${match[2]}`;
   match = SIGN_NUMBERED.exec(section);
   if (match) return match[2] && isTitle(match[2]) ? `§ ${match[1]} ${match[2]}` : `§ ${match[1]}`;
   if (section.startsWith("WHEREAS")) return "Recitals";
