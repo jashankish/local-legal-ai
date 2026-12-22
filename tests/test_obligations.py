@@ -126,3 +126,18 @@ def test_dotted_dates_are_read_day_first():
     result = extract([{"title": "Term", "text": (
         "The lease commences 01.02.2027 and ends 31.01.2029. Version 4.2.1 of the manual applies.")}])
     assert [d["date"] for d in result["key_dates"]] == ["2027-02-01", "2029-01-31"]
+
+
+def test_every_written_out_number_is_read_as_a_period():
+    from rag.legal_insights import DURATION
+    for word in ("sixteen", "seventeen", "nineteen", "twenty-one"):
+        assert DURATION.findall(f"Payment is due within {word} days of invoice."), word
+
+
+def test_amounts_written_with_the_currency_after_the_figure():
+    from rag.obligations import extract
+    result = extract([{"title": "Fees", "text": (
+        "The Customer shall pay 5,000 dollars on signing and 2.5 million euros on completion. "
+        "Liability is capped at 750 GBP.")}])
+    amounts = [a for row in result["obligations"] for a in row["amounts"]]
+    assert amounts == ["5,000 dollars", "2.5 million euros", "750 GBP"]

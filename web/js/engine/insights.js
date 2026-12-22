@@ -9,10 +9,10 @@
 export const ORG_SUFFIX = "(?:LLC|L\\.L\\.C\\.|Inc\\.?|Incorporated|Corporation|Corp\\.?|LLP|PLLC|Ltd\\.?|LP|Co\\.)";
 const ORGANIZATION = new RegExp(`\\b((?:[A-Z][A-Za-z&'\\-]+\\s){1,5}${ORG_SUFFIX})(?=[\\s,.;)]|$)`, "g");
 const DEFINED_TERM = /\(\s*(?:the\s+)?["“]([A-Z][A-Za-z\s-]{1,40})["”]\s*\)/g;
-export const MONEY = /(?:[$€£]|\b(?:USD|EUR|GBP|CHF|CAD|AUD))\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:million|billion|thousand)\b|(?:mm|bn|m|k)\b)?/gi;
+export const MONEY = /(?:[$€£]|\b(?:USD|EUR|GBP|CHF|CAD|AUD))\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:million|billion|thousand)\b|(?:mm|bn|m|k)\b)?|\b\d[\d,]*(?:\.\d+)?(?:\s?(?:million|billion|thousand)\b)?\s(?:US\s|U\.S\.\s)?(?:dollars|euros|pounds|USD|EUR|GBP)\b/gi;
 // "thirty", "forty-five", "ninety": periods are often written out with no numeral.
 const NUMBER_WORD = "(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|"
-  + "eighteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)";
+  + "sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)";
 export const DURATION = new RegExp(
   "\\b(?:[a-z-]+\\s)?\\(\\d+\\)\\s(?:business\\s|calendar\\s)?(?:day|week|month|year)s?\\b" +
   "|\\b\\d+\\s(?:business\\s|calendar\\s)?(?:day|week|month|year)s?\\b" +

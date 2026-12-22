@@ -13,12 +13,14 @@ ORGANIZATION = re.compile(rf"\b((?:[A-Z][A-Za-z&'\-]+\s){{1,5}}{ORG_SUFFIX})(?=[
 DEFINED_TERM = re.compile(r'\(\s*(?:the\s+)?["“]([A-Z][A-Za-z\s\-]{1,40})["”]\s*\)')
 MONEY = re.compile(
     # "$1.5 million", "£1.2m", "$2.5M", "$500k" and "$1,200.50": the decimals are part of the figure.
-    r"(?:[$€£]|\b(?:USD|EUR|GBP|CHF|CAD|AUD))\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:million|billion|thousand)\b|(?:mm|bn|m|k)\b)?",
+    r"(?:[$€£]|\b(?:USD|EUR|GBP|CHF|CAD|AUD))\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:million|billion|thousand)\b|(?:mm|bn|m|k)\b)?"
+    # "5,000 dollars", "2.5 million euros", "750 GBP": the currency written after the figure.
+    r"|\b\d[\d,]*(?:\.\d+)?(?:\s?(?:million|billion|thousand)\b)?\s(?:US\s|U\.S\.\s)?(?:dollars|euros|pounds|USD|EUR|GBP)\b",
     re.IGNORECASE,
 )
 # "thirty", "forty-five", "ninety": periods are often written out with no numeral.
 _NUMBER_WORD = (r"(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|"
-                r"eighteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)")
+                r"sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)")
 DURATION = re.compile(
     r"\b(?:[a-z\-]+\s)?\(\d+\)\s(?:business\s|calendar\s)?(?:day|week|month|year)s?\b"
     r"|\b\d+\s(?:business\s|calendar\s)?(?:day|week|month|year)s?\b"

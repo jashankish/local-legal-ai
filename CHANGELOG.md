@@ -31,6 +31,9 @@
 - CSV exports can't carry spreadsheet formulas from document text.
 
 ### Fixed
+- Periods of "sixteen", "seventeen" and "nineteen" days/weeks/months/years were not recognised, and
+  amounts written after the figure ("5,000 dollars", "2.5 million euros", "750 GBP") were missed by
+  obligations, comparison and key terms. Both now read, in the app and the web demo.
 - Schedules, exhibits, annexes and appendices ("Schedule A", "EXHIBIT B - SERVICE LEVELS") were
   folded into the clause above them, so their obligations and dates were cited under the wrong
   section. They are now clauses of their own, in the app and the web demo. Upload affected
