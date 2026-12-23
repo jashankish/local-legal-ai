@@ -126,6 +126,19 @@ for (const [name, { text, headings, sections, obligations }] of Object.entries(a
     canonical(periods) === canonical(["five-day", "24 hours", "30-day", "ninety (90)-day"]), canonical(periods));
 }
 
+{
+  const found = extractObligations([{ title: "Terms", text:
+    "The Employee is entitled to 20 working days of paid leave. Supplier shall deliver within ten (10) banking days. "
+    + "Fees of EUR 1.200,50 shall be paid. Licensee shall pay $1,000,000.00. "
+    + "Tenant shall pay $2,000. Landlord shall refund CHF 3.500 later." }]);
+  const periods = found.obligations.flatMap((row) => row.periods);
+  const amounts = found.obligations.flatMap((row) => row.amounts);
+  check("working days and continental number formats, like Python",
+    canonical(periods) === canonical(["20 working days", "ten (10) banking days"])
+    && canonical(amounts) === canonical(["EUR 1.200,50", "$1,000,000.00", "$2,000", "CHF 3.500"]),
+    canonical(periods) + canonical(amounts));
+}
+
 check("lettered clauses are cited by letter, like Python",
   sectionTitle("(a) Payment. Client shall pay Provider.") === "(a) Payment"
   && sectionTitle("(c) the Tenant shall pay rent.") === "");

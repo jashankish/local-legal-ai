@@ -31,6 +31,11 @@
 - CSV exports can't carry spreadsheet formulas from document text.
 
 ### Fixed
+- Periods counted in "working days", "banking days", "consecutive days" and the like ("20 working
+  days of leave") were missed, and amounts written with continental separators ("EUR 1.200,50",
+  "CHF 3.500") were cut short at the first point, reading €1,200.50 as "EUR 1.200". Both are read in
+  full now, in obligations, key figures and version comparison, in the app and the web demo. Upload
+  affected documents again to refresh their obligations.
 - Periods written with a hyphen ("30-day cure period", "five-day grace period", "ninety (90)-day
   notice") and notice given in hours ("24 hours' notice") were missed by obligations, key
   figures and version comparison. They are read now, in the app and the web demo. Upload

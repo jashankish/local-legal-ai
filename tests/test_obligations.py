@@ -153,3 +153,16 @@ def test_hyphenated_periods_and_notice_in_hours():
     periods = [p for row in result["obligations"] for p in row["periods"]]
     assert periods == ["five-day", "24 hours", "30-day", "ninety (90)-day"]
     assert any(row["text"].startswith("Landlord may enter") for row in result["obligations"])
+
+
+def test_working_days_and_continental_number_formats():
+    from rag.obligations import extract
+    result = extract([{"title": "Terms", "text": (
+        "The Employee is entitled to 20 working days of paid leave. "
+        "Supplier shall deliver within ten (10) banking days. "
+        "Fees of EUR 1.200,50 shall be paid. "
+        "Licensee shall pay $1,000,000.00. "
+        "Tenant shall pay $2,000. Landlord shall refund CHF 3.500 later.")}])
+    rows = result["obligations"]
+    assert [p for r in rows for p in r["periods"]] == ["20 working days", "ten (10) banking days"]
+    assert [a for r in rows for a in r["amounts"]] == ["EUR 1.200,50", "$1,000,000.00", "$2,000", "CHF 3.500"]

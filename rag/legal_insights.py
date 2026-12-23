@@ -13,9 +13,9 @@ ORGANIZATION = re.compile(rf"\b((?:[A-Z][A-Za-z&'\-]+\s){{1,5}}{ORG_SUFFIX})(?=[
 DEFINED_TERM = re.compile(r'\(\s*(?:the\s+)?["“]([A-Z][A-Za-z\s\-]{1,40})["”]\s*\)')
 MONEY = re.compile(
     # "$1.5 million", "£1.2m", "$2.5M", "$500k" and "$1,200.50": the decimals are part of the figure.
-    r"(?:[$€£]|\b(?:USD|EUR|GBP|CHF|CAD|AUD))\s?\d[\d,]*(?:\.\d+)?(?:\s?(?:million|billion|thousand)\b|(?:mm|bn|m|k)\b)?"
+    r"(?:[$€£]|\b(?:USD|EUR|GBP|CHF|CAD|AUD))\s?\d(?:[\d,.]*\d)?(?:\s?(?:million|billion|thousand)\b|(?:mm|bn|m|k)\b)?"
     # "5,000 dollars", "2.5 million euros", "750 GBP": the currency written after the figure.
-    r"|\b\d[\d,]*(?:\.\d+)?(?:\s?(?:million|billion|thousand)\b)?\s(?:US\s|U\.S\.\s)?(?:dollars|euros|pounds|USD|EUR|GBP)\b",
+    r"|\b\d(?:[\d,.]*\d)?(?:\s?(?:million|billion|thousand)\b)?\s(?:US\s|U\.S\.\s)?(?:dollars|euros|pounds|USD|EUR|GBP)\b",
     re.IGNORECASE,
 )
 # "thirty", "forty-five", "ninety": periods are often written out with no numeral.
@@ -23,9 +23,9 @@ _NUMBER_WORD = (r"(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twe
                 r"sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)")
 # "30 days", "30-day", "five-day", "24 hours": the unit follows a space or a hyphen.
 DURATION = re.compile(
-    r"\b(?:[a-z\-]+\s)?\(\d+\)[\s-](?:business\s|calendar\s)?(?:hour|day|week|month|year)s?\b"
-    r"|\b\d+[\s-](?:business\s|calendar\s)?(?:hour|day|week|month|year)s?\b"
-    rf"|\b{_NUMBER_WORD}(?:-{_NUMBER_WORD})?[\s-](?:business\s|calendar\s)?(?:hour|day|week|month|year)s?\b",
+    r"\b(?:[a-z\-]+\s)?\(\d+\)[\s-](?:(?:business|calendar|working|banking|consecutive|clear|full)\s)?(?:hour|day|week|month|year)s?\b"
+    r"|\b\d+[\s-](?:(?:business|calendar|working|banking|consecutive|clear|full)\s)?(?:hour|day|week|month|year)s?\b"
+    rf"|\b{_NUMBER_WORD}(?:-{_NUMBER_WORD})?[\s-](?:(?:business|calendar|working|banking|consecutive|clear|full)\s)?(?:hour|day|week|month|year)s?\b",
     re.IGNORECASE,
 )
 PERCENT = re.compile(r"\b\d+(?:\.\d+)?\s?%|\b(?:[a-z\-]+\s)?\(\d+(?:\.\d+)?%\)\s?percent|\b\d+(?:\.\d+)?\spercent\b",
