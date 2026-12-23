@@ -141,3 +141,15 @@ def test_amounts_written_with_the_currency_after_the_figure():
         "Liability is capped at 750 GBP.")}])
     amounts = [a for row in result["obligations"] for a in row["amounts"]]
     assert amounts == ["5,000 dollars", "2.5 million euros", "750 GBP"]
+
+
+def test_hyphenated_periods_and_notice_in_hours():
+    from rag.obligations import extract
+    result = extract([{"title": "Notice", "text": (
+        "A late fee of 5% applies after a five-day grace period. "
+        "Landlord may enter the Premises on 24 hours' notice. "
+        "Tenant must cure any breach within the 30-day cure period. "
+        "Either party may end this Agreement on ninety (90)-day written notice.")}])
+    periods = [p for row in result["obligations"] for p in row["periods"]]
+    assert periods == ["five-day", "24 hours", "30-day", "ninety (90)-day"]
+    assert any(row["text"].startswith("Landlord may enter") for row in result["obligations"])

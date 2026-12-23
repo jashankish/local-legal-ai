@@ -246,8 +246,16 @@
    "thirty (30) days"
   ]
  },
- "dd7112c84cba34aa9c2a1a33965394de-0003": {},
- "dd7112c84cba34aa9c2a1a33965394de-0004": {},
+ "dd7112c84cba34aa9c2a1a33965394de-0003": {
+  "durations": [
+   "four (4) hours"
+  ]
+ },
+ "dd7112c84cba34aa9c2a1a33965394de-0004": {
+  "durations": [
+   "seventy-two (72) hours"
+  ]
+ },
  "dd7112c84cba34aa9c2a1a33965394de-0005": {
   "durations": [
    "three (3) years",

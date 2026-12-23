@@ -13,10 +13,11 @@ export const MONEY = /(?:[$€£]|\b(?:USD|EUR|GBP|CHF|CAD|AUD))\s?\d[\d,]*(?:\.
 // "thirty", "forty-five", "ninety": periods are often written out with no numeral.
 const NUMBER_WORD = "(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|"
   + "sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)";
+// "30 days", "30-day", "five-day", "24 hours": the unit follows a space or a hyphen.
 export const DURATION = new RegExp(
-  "\\b(?:[a-z-]+\\s)?\\(\\d+\\)\\s(?:business\\s|calendar\\s)?(?:day|week|month|year)s?\\b" +
-  "|\\b\\d+\\s(?:business\\s|calendar\\s)?(?:day|week|month|year)s?\\b" +
-  `|\\b${NUMBER_WORD}(?:-${NUMBER_WORD})?\\s(?:business\\s|calendar\\s)?(?:day|week|month|year)s?\\b`,
+  "\\b(?:[a-z-]+\\s)?\\(\\d+\\)[\\s-](?:business\\s|calendar\\s)?(?:hour|day|week|month|year)s?\\b" +
+  "|\\b\\d+[\\s-](?:business\\s|calendar\\s)?(?:hour|day|week|month|year)s?\\b" +
+  `|\\b${NUMBER_WORD}(?:-${NUMBER_WORD})?[\\s-](?:business\\s|calendar\\s)?(?:hour|day|week|month|year)s?\\b`,
   "gi",
 );
 export const PERCENT = /\b\d+(?:\.\d+)?\s?%|\b(?:[a-z-]+\s)?\(\d+(?:\.\d+)?%\)\s?percent|\b\d+(?:\.\d+)?\spercent\b/gi;

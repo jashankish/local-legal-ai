@@ -31,6 +31,10 @@
 - CSV exports can't carry spreadsheet formulas from document text.
 
 ### Fixed
+- Periods written with a hyphen ("30-day cure period", "five-day grace period", "ninety (90)-day
+  notice") and notice given in hours ("24 hours' notice") were missed by obligations, key
+  figures and version comparison. They are read now, in the app and the web demo. Upload
+  affected documents again to refresh their obligations.
 - Periods of "sixteen", "seventeen" and "nineteen" days/weeks/months/years were not recognised, and
   amounts written after the figure ("5,000 dollars", "2.5 million euros", "750 GBP") were missed by
   obligations, comparison and key terms. Both now read, in the app and the web demo.

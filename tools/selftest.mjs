@@ -116,6 +116,16 @@ for (const [name, { text, headings, sections, obligations }] of Object.entries(a
     canonical(dated.key_dates.map((d) => d.date)));
 }
 
+{
+  const found = extractObligations([{ title: "Notice", text:
+    "A late fee of 5% applies after a five-day grace period. Landlord may enter the Premises on 24 hours' notice. "
+    + "Tenant must cure any breach within the 30-day cure period. "
+    + "Either party may end this Agreement on ninety (90)-day written notice." }]);
+  const periods = found.obligations.flatMap((row) => row.periods);
+  check("hyphenated periods and hours are read, like Python",
+    canonical(periods) === canonical(["five-day", "24 hours", "30-day", "ninety (90)-day"]), canonical(periods));
+}
+
 check("lettered clauses are cited by letter, like Python",
   sectionTitle("(a) Payment. Client shall pay Provider.") === "(a) Payment"
   && sectionTitle("(c) the Tenant shall pay rent.") === "");

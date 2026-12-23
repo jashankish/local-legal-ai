@@ -673,10 +673,12 @@
     "text": "Licensor shall provide email and telephone support during business hours and shall respond to critical incidents within four (4) hours.",
     "amounts": [],
     "rates": [],
-    "periods": [],
+    "periods": [
+     "four (4) hours"
+    ],
     "dates": [],
     "section": "Section 3. Support and Updates",
-    "confidence": "medium"
+    "confidence": "high"
    },
    {
     "party": "Licensor",
@@ -685,10 +687,12 @@
     "text": "Licensor shall not access Licensee data except to provide support at Licensee's request and shall notify Licensee of any security breach within seventy-two (72) hours of discovery.",
     "amounts": [],
     "rates": [],
-    "periods": [],
+    "periods": [
+     "seventy-two (72) hours"
+    ],
     "dates": [],
     "section": "Section 4. Data Protection",
-    "confidence": "medium"
+    "confidence": "high"
    },
    {
     "party": null,

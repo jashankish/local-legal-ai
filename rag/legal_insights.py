@@ -21,10 +21,11 @@ MONEY = re.compile(
 # "thirty", "forty-five", "ninety": periods are often written out with no numeral.
 _NUMBER_WORD = (r"(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|"
                 r"sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)")
+# "30 days", "30-day", "five-day", "24 hours": the unit follows a space or a hyphen.
 DURATION = re.compile(
-    r"\b(?:[a-z\-]+\s)?\(\d+\)\s(?:business\s|calendar\s)?(?:day|week|month|year)s?\b"
-    r"|\b\d+\s(?:business\s|calendar\s)?(?:day|week|month|year)s?\b"
-    rf"|\b{_NUMBER_WORD}(?:-{_NUMBER_WORD})?\s(?:business\s|calendar\s)?(?:day|week|month|year)s?\b",
+    r"\b(?:[a-z\-]+\s)?\(\d+\)[\s-](?:business\s|calendar\s)?(?:hour|day|week|month|year)s?\b"
+    r"|\b\d+[\s-](?:business\s|calendar\s)?(?:hour|day|week|month|year)s?\b"
+    rf"|\b{_NUMBER_WORD}(?:-{_NUMBER_WORD})?[\s-](?:business\s|calendar\s)?(?:hour|day|week|month|year)s?\b",
     re.IGNORECASE,
 )
 PERCENT = re.compile(r"\b\d+(?:\.\d+)?\s?%|\b(?:[a-z\-]+\s)?\(\d+(?:\.\d+)?%\)\s?percent|\b\d+(?:\.\d+)?\spercent\b",
