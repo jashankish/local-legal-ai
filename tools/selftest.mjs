@@ -147,6 +147,15 @@ for (const [name, { text, headings, sections, obligations }] of Object.entries(a
     canonical(amounts) === canonical(["\u20ac1 500", "CHF 1'200", "12 345 678 EUR"]), canonical(amounts));
 }
 
+{
+  const found = extractObligations([{ title: "Liability", text:
+    "Liability is capped at USD 2.5 million. Liability. The Supplier shall insure the Goods." }]);
+  const texts = found.obligations.map((row) => row.text);
+  check("a sentence that merely starts with the clause title keeps it, like Python",
+    canonical(texts) === canonical(["Liability is capped at USD 2.5 million.", "The Supplier shall insure the Goods."]),
+    canonical(texts));
+}
+
 check("lettered clauses are cited by letter, like Python",
   sectionTitle("(a) Payment. Client shall pay Provider.") === "(a) Payment"
   && sectionTitle("(c) the Tenant shall pay rent.") === "");

@@ -175,3 +175,12 @@ def test_amounts_with_spaced_or_apostrophe_thousands():
         "Supplier shall refund CHF 1'200 and 12\u00a0345\u00a0678 EUR later.")}])
     amounts = [a for row in result["obligations"] for a in row["amounts"]]
     assert amounts == ["\u20ac1 500", "CHF 1'200", "12 345 678 EUR"]
+
+
+def test_a_sentence_that_starts_with_the_clause_title_keeps_it():
+    from rag.obligations import extract
+
+    result = extract([{"title": "Liability", "text": "Liability is capped at USD 2.5 million. "
+                                                     "Liability. The Supplier shall insure the Goods."}])
+    assert [r["text"] for r in result["obligations"]] == [
+        "Liability is capped at USD 2.5 million.", "The Supplier shall insure the Goods."]

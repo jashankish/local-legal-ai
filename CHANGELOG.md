@@ -31,6 +31,9 @@
 - CSV exports can't carry spreadsheet formulas from document text.
 
 ### Fixed
+- A sentence that merely began with its clause's title ("Liability is capped at USD 2.5 million." under
+  "Liability") lost that word in obligations and version comparison, showing "is capped at...". The
+  title is now removed only when it is a real heading. Upload affected documents again to refresh.
 - Amounts with spaces or apostrophes between thousands ("€1 500", "CHF 1'200", "12 345 678 EUR") were
   cut at the first group, so "€1 500" showed as "€1" in obligations, key figures and version
   comparison. They are read in full now, in the app and the web demo. Upload affected documents

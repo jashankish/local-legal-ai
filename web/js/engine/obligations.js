@@ -73,7 +73,10 @@ export function withoutHeading(clause, title) {
   const text = clause.replace(ARTICLE_LEAD, "");
   if (!title) return text;
   const words = (title.match(/\w+/g) || []).join("[\\s.:\\-–—]*");
-  return text.replace(new RegExp(`^\\s*${words}\\s*[.:]?\\s*`, "i"), "");
+  const lead = text.match(new RegExp(`^\\s*${words}\\s*[.:]?\\s*`, "i"));
+  // A heading is followed by punctuation, a line break or a new sentence; "Liability is capped..." stays whole.
+  if (!lead || /[a-z]/.test(text.charAt(lead[0].length))) return text;
+  return text.slice(lead[0].length);
 }
 
 export const values = (pattern, sentence) => [...new Set([...sentence.matchAll(pattern)]

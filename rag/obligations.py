@@ -89,7 +89,12 @@ def _without_heading(text: str, title: Optional[str]) -> str:
     if not title:
         return text
     pattern = r"\s*" + r"[\s.:\-–—]*".join(re.escape(w) for w in re.findall(r"\w+", title)) + r"\s*[.:]?\s*"
-    return re.sub("^" + pattern, "", text, count=1, flags=re.IGNORECASE)
+    # A heading is followed by punctuation, a line break or a new sentence. "Liability is capped at..."
+    # merely starts with the heading's word, so it stays whole.
+    lead = re.match(pattern, text, flags=re.IGNORECASE)
+    if not lead or text[lead.end():lead.end() + 1].islower():
+        return text
+    return text[lead.end():]
 
 
 def _values(pattern: re.Pattern, sentence: str) -> List[str]:
