@@ -11,11 +11,13 @@ from typing import Dict, Iterable, List
 ORG_SUFFIX = r"(?:LLC|L\.L\.C\.|Inc\.?|Incorporated|Corporation|Corp\.?|LLP|PLLC|Ltd\.?|LP|Co\.)"
 ORGANIZATION = re.compile(rf"\b((?:[A-Z][A-Za-z&'\-]+\s){{1,5}}{ORG_SUFFIX})(?=[\s,.;)]|$)")
 DEFINED_TERM = re.compile(r'\(\s*(?:the\s+)?["“]([A-Z][A-Za-z\s\-]{1,40})["”]\s*\)')
+# "1 500", "12 345 678" (space, no-break space, thin space) and "1'200" (Swiss): digit groups of three.
+_NUM = r"(?:\d{1,3}(?:[ \u00a0\u202f'’]\d{3}(?!\d))+(?:[.,]\d{1,2}(?!\d))?|\d(?:[\d,.]*\d)?)"
 MONEY = re.compile(
     # "$1.5 million", "£1.2m", "$2.5M", "$500k" and "$1,200.50": the decimals are part of the figure.
-    r"(?:[$€£]|\b(?:USD|EUR|GBP|CHF|CAD|AUD))\s?\d(?:[\d,.]*\d)?(?:\s?(?:million|billion|thousand)\b|(?:mm|bn|m|k)\b)?"
+    r"(?:[$€£]|\b(?:USD|EUR|GBP|CHF|CAD|AUD))\s?" + _NUM + r"(?:\s?(?:million|billion|thousand)\b|(?:mm|bn|m|k)\b)?"
     # "5,000 dollars", "2.5 million euros", "750 GBP": the currency written after the figure.
-    r"|\b\d(?:[\d,.]*\d)?(?:\s?(?:million|billion|thousand)\b)?\s(?:US\s|U\.S\.\s)?(?:dollars|euros|pounds|USD|EUR|GBP)\b",
+    r"|\b" + _NUM + r"(?:\s?(?:million|billion|thousand)\b)?\s(?:US\s|U\.S\.\s)?(?:dollars|euros|pounds|USD|EUR|GBP)\b",
     re.IGNORECASE,
 )
 # "thirty", "forty-five", "ninety": periods are often written out with no numeral.

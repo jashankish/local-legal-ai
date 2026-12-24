@@ -166,3 +166,12 @@ def test_working_days_and_continental_number_formats():
     rows = result["obligations"]
     assert [p for r in rows for p in r["periods"]] == ["20 working days", "ten (10) banking days"]
     assert [a for r in rows for a in r["amounts"]] == ["EUR 1.200,50", "$1,000,000.00", "$2,000", "CHF 3.500"]
+
+
+def test_amounts_with_spaced_or_apostrophe_thousands():
+    from rag.obligations import extract
+    result = extract([{"title": "Fees", "text": (
+        "The Customer shall pay \u20ac1 500 on signing. "
+        "Supplier shall refund CHF 1'200 and 12\u00a0345\u00a0678 EUR later.")}])
+    amounts = [a for row in result["obligations"] for a in row["amounts"]]
+    assert amounts == ["\u20ac1 500", "CHF 1'200", "12 345 678 EUR"]

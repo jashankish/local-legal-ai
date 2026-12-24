@@ -31,6 +31,10 @@
 - CSV exports can't carry spreadsheet formulas from document text.
 
 ### Fixed
+- Amounts with spaces or apostrophes between thousands ("€1 500", "CHF 1'200", "12 345 678 EUR") were
+  cut at the first group, so "€1 500" showed as "€1" in obligations, key figures and version
+  comparison. They are read in full now, in the app and the web demo. Upload affected documents
+  again to refresh their obligations.
 - Periods counted in "working days", "banking days", "consecutive days" and the like ("20 working
   days of leave") were missed, and amounts written with continental separators ("EUR 1.200,50",
   "CHF 3.500") were cut short at the first point, reading €1,200.50 as "EUR 1.200". Both are read in

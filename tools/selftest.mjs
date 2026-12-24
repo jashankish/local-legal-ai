@@ -139,6 +139,14 @@ for (const [name, { text, headings, sections, obligations }] of Object.entries(a
     canonical(periods) + canonical(amounts));
 }
 
+{
+  const found = extractObligations([{ title: "Fees", text:
+    "The Customer shall pay \u20ac1 500 on signing. Supplier shall refund CHF 1'200 and 12\u00a0345\u00a0678 EUR later." }]);
+  const amounts = found.obligations.flatMap((row) => row.amounts);
+  check("amounts with spaced or apostrophe thousands, like Python",
+    canonical(amounts) === canonical(["\u20ac1 500", "CHF 1'200", "12 345 678 EUR"]), canonical(amounts));
+}
+
 check("lettered clauses are cited by letter, like Python",
   sectionTitle("(a) Payment. Client shall pay Provider.") === "(a) Payment"
   && sectionTitle("(c) the Tenant shall pay rent.") === "");
