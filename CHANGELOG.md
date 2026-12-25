@@ -31,6 +31,11 @@
 - CSV exports can't carry spreadsheet formulas from document text.
 
 ### Fixed
+- Prohibitions and rights not worded with "shall" or "must" were missing from obligations: "The Tenant is not
+  permitted to keep pets", "The Employee is prohibited from / forbidden from soliciting clients", "The Supplier
+  agrees not to disclose..." and "The Seller undertakes not to sell..." were dropped entirely, and "has the right
+  to" / "is permitted to" were not read as rights. They now appear, with their party, in the app and the web
+  demo. Upload affected documents again to refresh their obligations.
 - Amounts in other dollars and currencies lost their marker: "A$3,000" (Australian) showed as "$3,000",
   and "4,000 NZD", "¥500,000" or "₹2,00,000" were not read at all. "A$", "C$", "US$", "NZ$", "HK$", "S$",
   ¥, ₹ and the common ISO codes (NZD, JPY, CNY, INR, SGD, HKD, SEK, NOK, DKK, ZAR, AED) are now read in

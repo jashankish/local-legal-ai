@@ -36,10 +36,12 @@ function partyPattern(sections) {
 
 const MODALS = [
   ["Prohibition", new RegExp(String.raw`\b(?:shall|may|must|will) not\b|\bneither party\b.*?\b(?:shall|may|will)\b`
+    + String.raw`|\b(?:is|are) (?:not (?:permitted|allowed) to|(?:prohibited|forbidden|barred|restricted) from)\b`
+    + String.raw`|\b(?:agrees?|undertakes?|covenants?|promises) not to\b`
     + String.raw`|\bin no event (?:shall|will) (?:(?:\w+ ){1,2}(?:party|parties)|${ROLES})\b`, "i")],
   ["Right", /\b(?:shall|will) (?:receive|be entitled)\b/i],
   ["Obligation", /\b(?:shall|must|(?<!at )(?<!at-)will|agrees to|covenants to|undertakes to)\b|\b(?:is|are) (?:required to|responsible for|obligated to|obliged to|due)\b/i],
-  ["Right", /\bmay\b|\b(?:is|are) (?:entitled to|eligible for)\b/i],
+  ["Right", /\bmay\b|\b(?:is|are) (?:entitled to|eligible for|permitted to|allowed to)\b|\b(?:has|have) the right to\b/i],
 ];
 
 const CATEGORIES = [

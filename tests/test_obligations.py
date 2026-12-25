@@ -193,3 +193,20 @@ def test_a_sentence_that_starts_with_the_clause_title_keeps_it():
                                                      "Liability. The Supplier shall insure the Goods."}])
     assert [r["text"] for r in result["obligations"]] == [
         "Liability is capped at USD 2.5 million.", "The Supplier shall insure the Goods."]
+
+
+def test_prohibitions_and_rights_without_shall_or_must_are_read():
+    from rag.obligations import extract
+
+    cases = {
+        "The Tenant is not permitted to keep pets on the Premises.": ("Tenant", "Prohibition"),
+        "The Employee is prohibited from working for a competitor.": ("Employee", "Prohibition"),
+        "The Employee is forbidden from soliciting clients.": ("Employee", "Prohibition"),
+        "The Supplier agrees not to disclose Confidential Information.": ("Supplier", "Prohibition"),
+        "The Seller undertakes not to sell the Goods to any third party.": ("Seller", "Prohibition"),
+        "The Company has the right to terminate on 30 days notice.": ("Company", "Right"),
+        "The Tenant is permitted to keep one cat for 12 months.": ("Tenant", "Right"),
+    }
+    for text, (party, kind) in cases.items():
+        rows = extract([{"title": "Terms", "text": text}])["obligations"]
+        assert [(r["party"], r["type"]) for r in rows] == [(party, kind)], text

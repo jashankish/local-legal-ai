@@ -128,6 +128,16 @@ for (const [name, { text, headings, sections, obligations }] of Object.entries(a
 
 {
   const found = extractObligations([{ title: "Terms", text:
+    "The Tenant is not permitted to keep pets on the Premises. The Supplier agrees not to disclose Confidential Information. "
+    + "The Employee is forbidden from soliciting clients. The Company has the right to terminate on 30 days notice." }]);
+  const kinds = found.obligations.map((row) => `${row.party}/${row.type}`);
+  check("prohibitions without shall/must and 'has the right to' are read, like Python",
+    canonical(kinds) === canonical(["Tenant/Prohibition", "Supplier/Prohibition", "Employee/Prohibition", "Company/Right"]),
+    canonical(kinds));
+}
+
+{
+  const found = extractObligations([{ title: "Terms", text:
     "The Employee is entitled to 20 working days of paid leave. Supplier shall deliver within ten (10) banking days. "
     + "Fees of EUR 1.200,50 shall be paid. Licensee shall pay $1,000,000.00. "
     + "Tenant shall pay $2,000. Landlord shall refund CHF 3.500 later." }]);

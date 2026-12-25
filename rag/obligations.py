@@ -43,11 +43,14 @@ def _party_pattern(sections: List[Dict[str, Any]]) -> re.Pattern:
 # the one listed first wins.
 _MODALS = [
     ("Prohibition", r"\b(?:shall|may|must|will) not\b|\bneither party\b.*?\b(?:shall|may|will)\b"
+                    r"|\b(?:is|are) (?:not (?:permitted|allowed) to|(?:prohibited|forbidden|barred|restricted) from)\b"
+                    r"|\b(?:agrees?|undertakes?|covenants?|promises) not to\b"
                     rf"|\bin no event (?:shall|will) (?:(?:\w+ ){{1,2}}(?:party|parties)|{_ROLES})\b"),
     ("Right", r"\b(?:shall|will) (?:receive|be entitled)\b"),  # something owed to them, not by them
     ("Obligation", r"\b(?:shall|must|(?<!at )(?<!at-)will|agrees to|covenants to|undertakes to)\b"
                    r"|\b(?:is|are) (?:required to|responsible for|obligated to|obliged to|due)\b"),
-    ("Right", r"\bmay\b|\b(?:is|are) (?:entitled to|eligible for)\b"),
+    ("Right", r"\bmay\b|\b(?:is|are) (?:entitled to|eligible for|permitted to|allowed to)\b"
+              r"|\b(?:has|have) the right to\b"),
 ]
 
 # First match wins, so the more specific subjects come first.
