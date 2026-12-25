@@ -15,9 +15,10 @@ DEFINED_TERM = re.compile(r'\(\s*(?:the\s+)?["“]([A-Z][A-Za-z\s\-]{1,40})["”
 _NUM = r"(?:\d{1,3}(?:[ \u00a0\u202f'’]\d{3}(?!\d))+(?:[.,]\d{1,2}(?!\d))?|\d(?:[\d,.]*\d)?)"
 MONEY = re.compile(
     # "$1.5 million", "£1.2m", "$2.5M", "$500k" and "$1,200.50": the decimals are part of the figure.
-    r"(?:[$€£]|\b(?:USD|EUR|GBP|CHF|CAD|AUD))\s?" + _NUM + r"(?:\s?(?:million|billion|thousand)\b|(?:mm|bn|m|k)\b)?"
+    # "A$3,000", "C$", "US$", "NZ$" and "S$" are not US dollars: the prefix is kept; so are "¥" and "₹".
+    r"(?:(?:\b(?:US|NZ|HK|[ACS]))?\$|[€£¥₹]|\b(?:USD|EUR|GBP|CHF|CAD|AUD|NZD|JPY|CNY|INR|SGD|HKD|SEK|NOK|DKK|ZAR|AED))\s?" + _NUM + r"(?:\s?(?:million|billion|thousand)\b|(?:mm|bn|m|k)\b)?"
     # "5,000 dollars", "2.5 million euros", "750 GBP": the currency written after the figure.
-    r"|\b" + _NUM + r"(?:\s?(?:million|billion|thousand)\b)?\s(?:US\s|U\.S\.\s)?(?:dollars|euros|pounds|USD|EUR|GBP)\b",
+    r"|\b" + _NUM + r"(?:\s?(?:million|billion|thousand)\b)?\s(?:US\s|U\.S\.\s)?(?:dollars|euros|pounds|USD|EUR|GBP|CHF|CAD|AUD|NZD|JPY|CNY|INR|SGD|HKD|SEK|NOK|DKK|ZAR|AED)\b",
     re.IGNORECASE,
 )
 # "thirty", "forty-five", "ninety": periods are often written out with no numeral.

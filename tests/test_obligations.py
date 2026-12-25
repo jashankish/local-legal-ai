@@ -177,6 +177,15 @@ def test_amounts_with_spaced_or_apostrophe_thousands():
     assert amounts == ["\u20ac1 500", "CHF 1'200", "12 345 678 EUR"]
 
 
+def test_other_dollar_and_currency_markers_are_kept():
+    from rag.obligations import extract
+    result = extract([{"title": "Fees", "text": (
+        "The Client shall pay A$3,000 on signing. Provider shall refund 4,000 NZD and \u00a5500,000 later. "
+        "Buyer shall pay C$12.5k and US$1,000.")}])
+    amounts = [a for row in result["obligations"] for a in row["amounts"]]
+    assert amounts == ["A$3,000", "4,000 NZD", "\u00a5500,000", "C$12.5k", "US$1,000"]
+
+
 def test_a_sentence_that_starts_with_the_clause_title_keeps_it():
     from rag.obligations import extract
 

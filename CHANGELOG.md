@@ -31,6 +31,10 @@
 - CSV exports can't carry spreadsheet formulas from document text.
 
 ### Fixed
+- Amounts in other dollars and currencies lost their marker: "A$3,000" (Australian) showed as "$3,000",
+  and "4,000 NZD", "¥500,000" or "₹2,00,000" were not read at all. "A$", "C$", "US$", "NZ$", "HK$", "S$",
+  ¥, ₹ and the common ISO codes (NZD, JPY, CNY, INR, SGD, HKD, SEK, NOK, DKK, ZAR, AED) are now read in
+  full, in the app and the web demo. Upload affected documents again to refresh their obligations.
 - A sentence that merely began with its clause's title ("Liability is capped at USD 2.5 million." under
   "Liability") lost that word in obligations and version comparison, showing "is capped at...". The
   title is now removed only when it is a real heading. Upload affected documents again to refresh.

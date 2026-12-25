@@ -12,8 +12,8 @@ const DEFINED_TERM = /\(\s*(?:the\s+)?["“]([A-Z][A-Za-z\s-]{1,40})["”]\s*\)/
 // "1 500", "12 345 678" (space, no-break space, thin space) and "1'200" (Swiss): digit groups of three.
 const NUM = String.raw`(?:\d{1,3}(?:[ \u00a0\u202f'’]\d{3}(?!\d))+(?:[.,]\d{1,2}(?!\d))?|\d(?:[\d,.]*\d)?)`;
 export const MONEY = new RegExp(
-  String.raw`(?:[$€£]|\b(?:USD|EUR|GBP|CHF|CAD|AUD))\s?${NUM}(?:\s?(?:million|billion|thousand)\b|(?:mm|bn|m|k)\b)?` +
-  String.raw`|\b${NUM}(?:\s?(?:million|billion|thousand)\b)?\s(?:US\s|U\.S\.\s)?(?:dollars|euros|pounds|USD|EUR|GBP)\b`, "gi");
+  String.raw`(?:(?:\b(?:US|NZ|HK|[ACS]))?\$|[€£¥₹]|\b(?:USD|EUR|GBP|CHF|CAD|AUD|NZD|JPY|CNY|INR|SGD|HKD|SEK|NOK|DKK|ZAR|AED))\s?${NUM}(?:\s?(?:million|billion|thousand)\b|(?:mm|bn|m|k)\b)?` +
+  String.raw`|\b${NUM}(?:\s?(?:million|billion|thousand)\b)?\s(?:US\s|U\.S\.\s)?(?:dollars|euros|pounds|USD|EUR|GBP|CHF|CAD|AUD|NZD|JPY|CNY|INR|SGD|HKD|SEK|NOK|DKK|ZAR|AED)\b`, "gi");
 // "thirty", "forty-five", "ninety": periods are often written out with no numeral.
 const NUMBER_WORD = "(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|"
   + "sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)";

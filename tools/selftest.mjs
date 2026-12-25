@@ -141,6 +141,15 @@ for (const [name, { text, headings, sections, obligations }] of Object.entries(a
 
 {
   const found = extractObligations([{ title: "Fees", text:
+    "The Client shall pay A$3,000 on signing. Provider shall refund 4,000 NZD and \u00a5500,000 later. "
+    + "Buyer shall pay C$12.5k and US$1,000." }]);
+  const amounts = found.obligations.flatMap((row) => row.amounts);
+  check("other dollar and currency markers are kept, like Python",
+    canonical(amounts) === canonical(["A$3,000", "4,000 NZD", "\u00a5500,000", "C$12.5k", "US$1,000"]), canonical(amounts));
+}
+
+{
+  const found = extractObligations([{ title: "Fees", text:
     "The Customer shall pay \u20ac1 500 on signing. Supplier shall refund CHF 1'200 and 12\u00a0345\u00a0678 EUR later." }]);
   const amounts = found.obligations.flatMap((row) => row.amounts);
   check("amounts with spaced or apostrophe thousands, like Python",
