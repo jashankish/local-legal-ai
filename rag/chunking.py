@@ -41,6 +41,19 @@ CLAUSE_BOUNDARY = (rf'\n\s*(?:{_KEYWORDS}{_HEADING_FOLLOWS}|\d+\.[ \t]+{_OWN_LIN
 _BARE_HEADING = re.compile(rf"\s*(?:{_KEYWORDS}[^\n.;]{{0,80}}|\d+\.[ \t]+{_TITLE_PHRASE})$")
 
 
+# An unnumbered heading in capitals alone on its line: "PAYMENT OF RENT", "GOVERNING LAW".
+# The body starts on the next line: a capitalised line followed by a blank line is a title page.
+_CAPS_HEADING = r"\n[ \t]*[A-Z][A-Z&'’/,\- ]{3,60}[ \t]*(?=\n[ \t]*[^\s])"
+_CAPS_LINE = re.compile(r"[ \t]*([A-Z][A-Z&'’/,\- ]{3,60}?)[ \t]*\n(?=[ \t]*[^\s])")
+
+
+def _caps_title(words: str) -> str:
+    """"PAYMENT OF RENT" -> "Payment of Rent", for citing an unnumbered heading."""
+    minor = {"a", "an", "and", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with"}
+    parts = words.split()
+    return " ".join(w.lower() if i and w.lower() in minor else w[:1] + w[1:].lower() for i, w in enumerate(parts))
+
+
 def _is_title(words: str) -> bool:
     """Headings are capitalised phrases; a sentence that merely starts a clause is not."""
     minor = {"a", "an", "and", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with"}
@@ -94,6 +107,9 @@ def section_heading(section: str) -> Optional[str]:
     if match:
         number, title = match.groups()
         return f"§ {number} {title}" if title and _is_title(title) else f"§ {number}"
+    caps = _CAPS_LINE.match(section)
+    if caps and len(caps.group(1).split()) <= 8 and not caps.group(1).startswith(("WHEREAS", "IN WITNESS")):
+        return _caps_title(caps.group(1))
     opening = section.lstrip()
     if opening.startswith("WHEREAS"):
         return "Recitals"
@@ -124,6 +140,7 @@ class ClauseChunker:
         r'\nWHEREAS,',  # Contract clauses
         r'\nNOW THEREFORE,',
         r'\nIN WITNESS WHEREOF,',
+        _CAPS_HEADING,  # unnumbered "PAYMENT OF RENT" lines
     ]
 
     def preprocess_legal_text(self, text: str) -> str:
@@ -133,6 +150,8 @@ class ClauseChunker:
         text = re.sub(r'[ \t\r\f\v]+', ' ', text)
         # Markdown headings ("## 2. Term"): keep the words, drop the marks.
         text = re.sub(r'(?m)^[ ]*#{1,6}[ ]+(?=\S)', '', text)
+        # **bold** and __bold__ headings: keep the words, drop the marks.
+        text = re.sub(r'\*\*(?=\S)([^*\n]+?)(?<=\S)\*\*', r'\1', text)
         text = re.sub(r'\n\s*\n+', '\n\n', text)
         
         # Normalize legal citations

@@ -31,6 +31,11 @@
 - CSV exports can't carry spreadsheet formulas from document text.
 
 ### Fixed
+- Contracts with **bold** Markdown headings ("**1. Duties**") or unnumbered headings in capitals ("PAYMENT OF
+  RENT" on its own line, body on the next) were not split clause by clause: whole documents became one
+  passage, clauses were cited with no heading, and the asterisks leaked into obligations text. Both styles
+  now split into clauses cited as "1. Duties" / "Payment of Rent", in the app and the web demo. A capitalised
+  line followed by a blank line is still treated as a title page. Upload affected documents again.
 - Prohibitions and rights not worded with "shall" or "must" were missing from obligations: "The Tenant is not
   permitted to keep pets", "The Employee is prohibited from / forbidden from soliciting clients", "The Supplier
   agrees not to disclose..." and "The Seller undertakes not to sell..." were dropped entirely, and "has the right

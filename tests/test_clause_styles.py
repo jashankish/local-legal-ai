@@ -145,3 +145,31 @@ def test_a_wrapped_reference_to_a_schedule_is_not_a_heading():
             "2. Term\nThis runs two years.\n")
     sections = Chunker()._split_by_legal_sections("\n" + text)
     assert not any(s.startswith("Schedule A") for s in sections)
+
+
+def _sections(text):
+    chunks = Chunker().chunk_legal_document(text, {})
+    return reassemble_sections([f"{i:04d}" for i in range(len(chunks))], [c["text"] for c in chunks],
+                               [c["metadata"] for c in chunks])
+
+
+def test_bold_markdown_headings_are_clauses_without_the_asterisks():
+    sections = _sections(
+        "**EMPLOYMENT AGREEMENT**\n\nMade on 1 March 2027 between Acme Ltd (\"Employer\") and Jane Doe (\"Employee\").\n\n"
+        "**1. Duties**\nThe Employee shall devote full time to the role.\n\n"
+        "**2. Salary**\nThe Employer shall pay the Employee £60,000 per annum.\n\n"
+        "**3. Notice**\nEither party may end this Agreement on three (3) months' notice.\n")
+    assert [s["title"] for s in sections][1:] == ["1. Duties", "2. Salary", "3. Notice"]
+    assert all("**" not in s["text"] for s in sections)
+    found = obligations.extract(sections)["obligations"]
+    assert [row["section"] for row in found if row["section"]] == ["1. Duties", "2. Salary", "3. Notice"]
+
+
+def test_unnumbered_capitalised_headings_are_clauses():
+    sections = _sections(
+        "LEASE\n\nPAYMENT OF RENT\nTenant shall pay rent of $2,500 on the first day of each month.\n\n"
+        "SECURITY DEPOSIT\nLandlord shall hold a deposit of $5,000.\n\n"
+        "QUIET ENJOYMENT\nLandlord may not enter the premises without 24 hours notice.\n")
+    assert [s["title"] for s in sections][1:] == ["Payment of Rent", "Security Deposit", "Quiet Enjoyment"]
+    rows = obligations.extract(sections)["obligations"]
+    assert rows[0]["section"] == "Payment of Rent" and rows[0]["amounts"] == ["$2,500"]

@@ -29,6 +29,18 @@ const SIGN_NUMBERED = /^\s*§+\s*(\d+(?:\.\d+)*)\.?(?:\s+([A-Z][^.:;\n]{1,60}?)\
 const ROMAN_NUMBERED = /^\s*([IVXL]+)\.\s+([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$)/;
 const MINOR = new Set(["a", "an", "and", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with"]);
 
+// An unnumbered heading in capitals alone on its line: "PAYMENT OF RENT". The body starts on the
+// next line: a capitalised line followed by a blank line is a title page.
+const CAPS_LINE = /^[ \t]*([A-Z][A-Z&'’/,\- ]{3,60}?)[ \t]*\n(?=[ \t]*[^\s])/;
+const CAPS_HEADING = String.raw`\n[ \t]*[A-Z][A-Z&'’/,\- ]{3,60}[ \t]*(?=\n[ \t]*[^\s])`;
+
+function capsTitle(words) {
+  return words.split(/\s+/).filter(Boolean).map((word, i) => {
+    const lower = word.toLowerCase();
+    return i && MINOR.has(lower) ? lower : word[0] + lower.slice(1);
+  }).join(" ");
+}
+
 function isTitle(words) {
   const parts = words.match(/[A-Za-z]+/g) || [];
   return parts.length > 0 && parts.length <= 8
@@ -60,6 +72,8 @@ export function sectionTitle(text) {
   if (match && isTitle(match[2])) return `${match[1]} ${match[2]}`;
   match = SIGN_NUMBERED.exec(section);
   if (match) return match[2] && isTitle(match[2]) ? `§ ${match[1]} ${match[2]}` : `§ ${match[1]}`;
+  const caps = CAPS_LINE.exec(section);
+  if (caps && caps[1].split(/\s+/).length <= 8 && !/^(WHEREAS|IN WITNESS)/.test(caps[1])) return capsTitle(caps[1]);
   if (section.startsWith("WHEREAS")) return "Recitals";
   return section.startsWith("IN WITNESS WHEREOF") ? "Signatures" : "";
 }
@@ -68,11 +82,12 @@ export function sectionTitle(text) {
 const PATTERNS = [BOUNDARY, String.raw`\n\s*\d+\.\s+`,
   String.raw`\n\s*\d+\)\s+(?=[A-Z])`, String.raw`\n\s*§+\s*\d+`, String.raw`\n\s*[IVXL]+\.\s+(?=[A-Z])`,
   String.raw`\n\s*[A-Z]\.\s+`, String.raw`\n\s*\([a-z]\)\s+`,
-  String.raw`\n\s*\(\d+\)\s+`, String.raw`\nWHEREAS,`, String.raw`\nNOW THEREFORE,`, String.raw`\nIN WITNESS WHEREOF,`];
+  String.raw`\n\s*\(\d+\)\s+`, String.raw`\nWHEREAS,`, String.raw`\nNOW THEREFORE,`, String.raw`\nIN WITNESS WHEREOF,`, CAPS_HEADING];
 
 /** Split text clause by clause. */
 export function splitIntoClauses(text) {
-  const clean = text.replace(/[ \t\r\f\v]+/g, " ").replace(/^ *#{1,6} +(?=\S)/gm, "").replace(/\n\s*\n+/g, "\n\n").trim();
+  const clean = text.replace(/[ \t\r\f\v]+/g, " ").replace(/^ *#{1,6} +(?=\S)/gm, "")
+    .replace(/\*\*(?=\S)([^*\n]+?)(?<=\S)\*\*/g, "$1").replace(/\n\s*\n+/g, "\n\n").trim();
   let positions = [];
   for (const pattern of PATTERNS) {
     positions = [...clean.matchAll(new RegExp(pattern, "g"))].map((match) => match.index);

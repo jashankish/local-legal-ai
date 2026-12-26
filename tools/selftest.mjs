@@ -233,6 +233,17 @@ console.log("\nClause splitting reproduces the indexed passages");
     "SERVICES AGREEMENT\n\nSection 1. Fees\nThe Customer shall pay $500.\n\n" +
     "Section 2. Liability\nLiability shall not exceed $1,000.\n\n" +
     "Schedule A\nThe Supplier will provide hosting.\n\nEXHIBIT B - SERVICE LEVELS\nThe Supplier shall respond within 4 hours.");
+  const boldHeads = splitIntoClauses(
+    "**LEASE**\n\nIntro paragraph for the lease.\n\n**1. Rent**\nTenant shall pay $5.\n\n**2. Term**\nOne year.");
+  check("bold Markdown headings split clauses and lose their asterisks", boldHeads.length === 3
+    && !boldHeads.join("").includes("**") && sectionTitle(boldHeads[1]) === "1. Rent", JSON.stringify(boldHeads));
+
+  const capsHeads = splitIntoClauses(
+    "LEASE\n\nPAYMENT OF RENT\nTenant shall pay $2,500.\n\nSECURITY DEPOSIT\nLandlord shall hold $5,000.");
+  check("unnumbered capitalised headings are clauses", capsHeads.length === 3
+    && sectionTitle(capsHeads[1]) === "Payment of Rent" && sectionTitle(capsHeads[2]) === "Security Deposit",
+    JSON.stringify(capsHeads.map((part) => sectionTitle(part))));
+
   check("schedules and exhibits are clauses of their own", scheduled.length === 5
     && sectionTitle(scheduled[3]) === "Schedule A" && sectionTitle(scheduled[4]) === "Exhibit B. SERVICE LEVELS",
     JSON.stringify(scheduled.map((part) => sectionTitle(part))));
