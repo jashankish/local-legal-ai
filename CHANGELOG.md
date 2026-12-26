@@ -31,6 +31,11 @@
 - CSV exports can't carry spreadsheet formulas from document text.
 
 ### Fixed
+- Contracts whose headings are plain Title Case lines ("Payment Terms" alone on a line, body on the next, as
+  Word's Heading styles export) were not split clause by clause: the whole document became one passage,
+  with no section cited in answers, obligations or comparison. Three or more such headings now split the
+  contract, cited as "Payment Terms", in the app and the web demo. Fewer than three are ignored, so a stray
+  name or address line is not mistaken for a heading. Upload affected documents again to refresh.
 - Contracts with **bold** Markdown headings ("**1. Duties**") or unnumbered headings in capitals ("PAYMENT OF
   RENT" on its own line, body on the next) were not split clause by clause: whole documents became one
   passage, clauses were cited with no heading, and the asterisks leaked into obligations text. Both styles

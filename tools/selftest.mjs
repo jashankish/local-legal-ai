@@ -244,6 +244,14 @@ console.log("\nClause splitting reproduces the indexed passages");
     && sectionTitle(capsHeads[1]) === "Payment of Rent" && sectionTitle(capsHeads[2]) === "Security Deposit",
     JSON.stringify(capsHeads.map((part) => sectionTitle(part))));
 
+  const titleHeads = splitIntoClauses(
+    "Consulting Agreement\n\nMade between Acme Corp. and Jo Smith.\n\nServices\nThe Consultant shall help.\n\n"
+    + "Payment Terms\nThe Client shall pay $5,000.\n\nGoverning Law\nOntario law applies.");
+  check("unnumbered Title Case headings are clauses", titleHeads.length === 4
+    && sectionTitle(titleHeads[2]) === "Payment Terms", JSON.stringify(titleHeads.map((part) => sectionTitle(part))));
+  check("two capitalised lines are not enough to split", splitIntoClauses(
+    "Notice\n\nJo Smith\nAcme Corp\n\nThe Client shall pay on time.").length === 3);
+
   check("schedules and exhibits are clauses of their own", scheduled.length === 5
     && sectionTitle(scheduled[3]) === "Schedule A" && sectionTitle(scheduled[4]) === "Exhibit B. SERVICE LEVELS",
     JSON.stringify(scheduled.map((part) => sectionTitle(part))));

@@ -47,6 +47,14 @@ _CAPS_HEADING = r"\n[ \t]*[A-Z][A-Z&'’/,\- ]{3,60}[ \t]*(?=\n[ \t]*[^\s])"
 _CAPS_LINE = re.compile(r"[ \t]*([A-Z][A-Z&'’/,\- ]{3,60}?)[ \t]*\n(?=[ \t]*[^\s])")
 
 
+# An unnumbered Title Case heading ("Payment Terms") alone on its line between a blank line and its body,
+# as Word's Heading styles export. Trusted only when three or more are found (see _split_by_legal_sections),
+# since a lone capitalised line may be a name or an address.
+_TITLE_CASE_WORDS = (rf"{_TITLE_WORD}(?:[ \t]+(?:and|of|the|or|for|to|in|a|an|on|with|by|at|from|{_TITLE_WORD})){{0,5}}")
+_TITLE_CASE_HEADING = rf"\n[ \t]*\n[ \t]*{_TITLE_CASE_WORDS}[ \t]*(?=\n[ \t]*[^\s])"
+_TITLE_CASE_LINE = re.compile(rf"[ \t]*({_TITLE_CASE_WORDS})[ \t]*\n(?=[ \t]*[^\s])")
+
+
 def _caps_title(words: str) -> str:
     """"PAYMENT OF RENT" -> "Payment of Rent", for citing an unnumbered heading."""
     minor = {"a", "an", "and", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with"}
@@ -110,6 +118,9 @@ def section_heading(section: str) -> Optional[str]:
     caps = _CAPS_LINE.match(section)
     if caps and len(caps.group(1).split()) <= 8 and not caps.group(1).startswith(("WHEREAS", "IN WITNESS")):
         return _caps_title(caps.group(1))
+    title_case = _TITLE_CASE_LINE.match(section)
+    if title_case:
+        return title_case.group(1)
     opening = section.lstrip()
     if opening.startswith("WHEREAS"):
         return "Recitals"
@@ -141,6 +152,7 @@ class ClauseChunker:
         r'\nNOW THEREFORE,',
         r'\nIN WITNESS WHEREOF,',
         _CAPS_HEADING,  # unnumbered "PAYMENT OF RENT" lines
+        _TITLE_CASE_HEADING,  # unnumbered "Payment Terms" lines (needs three)
     ]
 
     def preprocess_legal_text(self, text: str) -> str:
@@ -210,7 +222,8 @@ class ClauseChunker:
         # Try each pattern and use the one that gives best results
         for pattern in self.section_patterns:
             splits = re.split(pattern, text)
-            if len(splits) > 2:  # Found meaningful splits
+            # A Title Case line is weak evidence on its own, so it takes three to count.
+            if len(splits) > (3 if pattern == _TITLE_CASE_HEADING else 2):  # Found meaningful splits
                 # Rejoin the split markers with content
                 sections = []
                 matches = re.finditer(pattern, text)

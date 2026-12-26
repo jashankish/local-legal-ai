@@ -173,3 +173,38 @@ def test_unnumbered_capitalised_headings_are_clauses():
     assert [s["title"] for s in sections][1:] == ["Payment of Rent", "Security Deposit", "Quiet Enjoyment"]
     rows = obligations.extract(sections)["obligations"]
     assert rows[0]["section"] == "Payment of Rent" and rows[0]["amounts"] == ["$2,500"]
+
+
+TITLE_CASE = """Consulting Agreement
+
+This Agreement is made between Acme Corp. (the "Client") and Jo Smith (the "Consultant").
+
+Services
+The Consultant shall provide the services described in Schedule 1.
+
+Payment Terms
+The Client shall pay $5,000 per month within 30 days of invoice.
+
+Confidentiality
+The Consultant shall keep all Client information confidential.
+
+Governing Law
+This Agreement is governed by the laws of Ontario.
+"""
+
+
+def test_unnumbered_title_case_headings_are_clauses():
+    chunks = Chunker().chunk_legal_document(TITLE_CASE, {})
+    assert [c["metadata"].get("section_title") for c in chunks] == [
+        None, "Services", "Payment Terms", "Confidentiality", "Governing Law"]
+    sections = reassemble_sections([f"{i:04d}" for i in range(len(chunks))], [c["text"] for c in chunks],
+                                   [c["metadata"] for c in chunks])
+    found = obligations.extract(sections)
+    row = next(r for r in found["obligations"] if "$5,000" in r["text"])
+    assert (row["party"], row["section"], row["text"].startswith("The Client")) == ("Client", "Payment Terms", True)
+
+
+def test_a_few_capitalised_lines_are_not_headings():
+    text = "Notice\n\nJo Smith\nAcme Corp\n\nPlease note that the Client shall pay on time.\n\nSigned\nJo"
+    chunks = Chunker().chunk_legal_document(text, {})
+    assert len(chunks) == 1 and "section_title" not in chunks[0]["metadata"]

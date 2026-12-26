@@ -34,6 +34,12 @@ const MINOR = new Set(["a", "an", "and", "at", "by", "for", "from", "in", "of", 
 const CAPS_LINE = /^[ \t]*([A-Z][A-Z&'’/,\- ]{3,60}?)[ \t]*\n(?=[ \t]*[^\s])/;
 const CAPS_HEADING = String.raw`\n[ \t]*[A-Z][A-Z&'’/,\- ]{3,60}[ \t]*(?=\n[ \t]*[^\s])`;
 
+// An unnumbered Title Case heading ("Payment Terms") alone on its line between a blank line and its body,
+// as Word's Heading styles export. Three are needed before it counts: a lone capitalised line may be a name.
+const TITLE_CASE_WORDS = String.raw`${TITLE_WORD}(?:[ \t]+(?:and|of|the|or|for|to|in|a|an|on|with|by|at|from|${TITLE_WORD})){0,5}`;
+const TITLE_CASE_HEADING = String.raw`\n[ \t]*\n[ \t]*${TITLE_CASE_WORDS}[ \t]*(?=\n[ \t]*[^\s])`;
+const TITLE_CASE_LINE = new RegExp(String.raw`^[ \t]*(${TITLE_CASE_WORDS})[ \t]*\n(?=[ \t]*[^\s])`);
+
 function capsTitle(words) {
   return words.split(/\s+/).filter(Boolean).map((word, i) => {
     const lower = word.toLowerCase();
@@ -74,6 +80,8 @@ export function sectionTitle(text) {
   if (match) return match[2] && isTitle(match[2]) ? `§ ${match[1]} ${match[2]}` : `§ ${match[1]}`;
   const caps = CAPS_LINE.exec(section);
   if (caps && caps[1].split(/\s+/).length <= 8 && !/^(WHEREAS|IN WITNESS)/.test(caps[1])) return capsTitle(caps[1]);
+  const titleCase = TITLE_CASE_LINE.exec(section);
+  if (titleCase) return titleCase[1];
   if (section.startsWith("WHEREAS")) return "Recitals";
   return section.startsWith("IN WITNESS WHEREOF") ? "Signatures" : "";
 }
@@ -82,7 +90,8 @@ export function sectionTitle(text) {
 const PATTERNS = [BOUNDARY, String.raw`\n\s*\d+\.\s+`,
   String.raw`\n\s*\d+\)\s+(?=[A-Z])`, String.raw`\n\s*§+\s*\d+`, String.raw`\n\s*[IVXL]+\.\s+(?=[A-Z])`,
   String.raw`\n\s*[A-Z]\.\s+`, String.raw`\n\s*\([a-z]\)\s+`,
-  String.raw`\n\s*\(\d+\)\s+`, String.raw`\nWHEREAS,`, String.raw`\nNOW THEREFORE,`, String.raw`\nIN WITNESS WHEREOF,`, CAPS_HEADING];
+  String.raw`\n\s*\(\d+\)\s+`, String.raw`\nWHEREAS,`, String.raw`\nNOW THEREFORE,`, String.raw`\nIN WITNESS WHEREOF,`, CAPS_HEADING,
+  TITLE_CASE_HEADING];
 
 /** Split text clause by clause. */
 export function splitIntoClauses(text) {
@@ -91,7 +100,7 @@ export function splitIntoClauses(text) {
   let positions = [];
   for (const pattern of PATTERNS) {
     positions = [...clean.matchAll(new RegExp(pattern, "g"))].map((match) => match.index);
-    if (positions.length >= 2) break;
+    if (positions.length >= (pattern === TITLE_CASE_HEADING ? 3 : 2)) break;
   }
 
   if (positions.length < 2) {
