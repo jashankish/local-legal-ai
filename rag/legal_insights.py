@@ -31,8 +31,13 @@ DURATION = re.compile(
     rf"|\b{_NUMBER_WORD}(?:-{_NUMBER_WORD})?[\s-](?:(?:business|calendar|working|banking|consecutive|clear|full)\s)?(?:hour|day|week|month|year)s?\b",
     re.IGNORECASE,
 )
-PERCENT = re.compile(r"\b\d+(?:\.\d+)?\s?%|\b(?:[a-z\-]+\s)?\(\d+(?:\.\d+)?%\)\s?percent|\b\d+(?:\.\d+)?\spercent\b",
-                     re.IGNORECASE)
+# "5%", "5 percent", "5 per cent", "five percent", "five (5) per cent", "five (5%) percent".
+_PERCENT_WORD = r"(?:percent|per[\s-]?cent)"
+PERCENT = re.compile(
+    r"\b\d+(?:\.\d+)?\s?%"
+    r"|\b(?:[a-z\-]+\s)?\(\d+(?:\.\d+)?%?\)\s?" + _PERCENT_WORD + r"\b"
+    rf"|\b(?:\d+(?:\.\d+)?|{_NUMBER_WORD}(?:-{_NUMBER_WORD})?)\s" + _PERCENT_WORD + r"\b(?!\s?\(\d)",
+    re.IGNORECASE)
 # Full names, or the usual abbreviations with an optional full stop: "Dec. 31, 2027", "31 Sept 2027".
 _MONTH = (r"(?:January|February|March|April|May|June|July|August|September|October|November|December"
           r"|(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.?)")

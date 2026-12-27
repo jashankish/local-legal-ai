@@ -24,7 +24,14 @@ export const DURATION = new RegExp(
   `|\\b${NUMBER_WORD}(?:-${NUMBER_WORD})?[\\s-](?:(?:business|calendar|working|banking|consecutive|clear|full)\\s)?(?:hour|day|week|month|year)s?\\b`,
   "gi",
 );
-export const PERCENT = /\b\d+(?:\.\d+)?\s?%|\b(?:[a-z-]+\s)?\(\d+(?:\.\d+)?%\)\s?percent|\b\d+(?:\.\d+)?\spercent\b/gi;
+// "5%", "5 percent", "5 per cent", "five percent", "five (5) per cent", "five (5%) percent".
+const PERCENT_WORD = "(?:percent|per[\\s-]?cent)";
+export const PERCENT = new RegExp(
+  "\\b\\d+(?:\\.\\d+)?\\s?%"
+  + `|\\b(?:[a-z-]+\\s)?\\(\\d+(?:\\.\\d+)?%?\\)\\s?${PERCENT_WORD}\\b`
+  + `|\\b(?:\\d+(?:\\.\\d+)?|${NUMBER_WORD}(?:-${NUMBER_WORD})?)\\s${PERCENT_WORD}\\b(?!\\s?\\(\\d)`, // "three percent (3%)" is one figure: the brackets carry it
+  "gi",
+);
 // Full names, or the usual abbreviations with an optional full stop: "Dec. 31, 2027", "31 Sept 2027".
 const MONTH = "(?:January|February|March|April|May|June|July|August|September|October|November|December"
   + "|(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\\.?)";

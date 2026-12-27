@@ -31,6 +31,10 @@
 - CSV exports can't carry spreadsheet formulas from document text.
 
 ### Fixed
+- Rates written "2 per cent" / "2 per-cent" or in words ("five percent", "five (5) per cent") were not read as
+  rates: "The fee is 2 per cent of revenue." dropped out of obligations and version comparison missed changes
+  from "2 per cent" to "3 per cent". They are now read, in the app and the web demo; "three percent (3%)" is
+  still one figure. Upload affected documents again to refresh their obligations.
 - Duties worded "is to" / "are to" ("The Licensee is to pay royalties quarterly", "The Sellers are to
   deliver the Goods within 10 days") were missing from obligations unless they happened to carry a
   figure, and then were not typed as duties. They are now read as obligations with their party, in the app
