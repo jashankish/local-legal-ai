@@ -31,6 +31,11 @@
 - CSV exports can't carry spreadsheet formulas from document text.
 
 ### Fixed
+- Duties worded "is to" / "are to" ("The Licensee is to pay royalties quarterly", "The Sellers are to
+  deliver the Goods within 10 days") were missing from obligations unless they happened to carry a
+  figure, and then were not typed as duties. They are now read as obligations with their party, in the app
+  and the web demo; "is to be construed/deemed/governed" and "is to the benefit" are left alone. Upload
+  affected documents again to refresh their obligations.
 - Contracts whose headings are plain Title Case lines ("Payment Terms" alone on a line, body on the next, as
   Word's Heading styles export) were not split clause by clause: the whole document became one passage,
   with no section cited in answers, obligations or comparison. Three or more such headings now split the

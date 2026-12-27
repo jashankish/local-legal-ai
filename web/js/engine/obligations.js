@@ -40,7 +40,7 @@ const MODALS = [
     + String.raw`|\b(?:agrees?|undertakes?|covenants?|promises) not to\b`
     + String.raw`|\bin no event (?:shall|will) (?:(?:\w+ ){1,2}(?:party|parties)|${ROLES})\b`, "i")],
   ["Right", /\b(?:shall|will) (?:receive|be entitled)\b/i],
-  ["Obligation", /\b(?:shall|must|(?<!at )(?<!at-)will|agrees to|covenants to|undertakes to)\b|\b(?:is|are) (?:required to|responsible for|obligated to|obliged to|due)\b/i],
+  ["Obligation", /\b(?:shall|must|(?<!at )(?<!at-)will|agrees to|covenants to|undertakes to)\b|\b(?:is|are) (?:required to|responsible for|obligated to|obliged to|due)\b|\b(?:is|are) to (?!the\b|be (?:deemed|construed|read|interpreted|governed)\b)/i],
   ["Right", /\bmay\b|\b(?:is|are) (?:entitled to|eligible for|permitted to|allowed to)\b|\b(?:has|have) the right to\b/i],
 ];
 

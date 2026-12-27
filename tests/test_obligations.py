@@ -210,3 +210,18 @@ def test_prohibitions_and_rights_without_shall_or_must_are_read():
     for text, (party, kind) in cases.items():
         rows = extract([{"title": "Terms", "text": text}])["obligations"]
         assert [(r["party"], r["type"]) for r in rows] == [(party, kind)], text
+
+
+def test_is_to_and_are_to_are_duties_but_not_interpretation_language():
+    from rag.obligations import extract
+    result = extract([{"title": "Royalties", "text": (
+        "The Licensee is to pay royalties of 5% quarterly. "
+        "The Sellers are to deliver the Goods within 10 days. "
+        "This clause is to be construed under the laws of Ohio. "
+        "The purpose of the fund is to the benefit of staff.")}])
+    rows = {r["text"]: r for r in result["obligations"]}
+    assert rows["The Licensee is to pay royalties of 5% quarterly."]["type"] == "Obligation"
+    assert rows["The Licensee is to pay royalties of 5% quarterly."]["party"] == "Licensee"
+    assert rows["The Sellers are to deliver the Goods within 10 days."]["type"] == "Obligation"
+    assert not any("construed" in t and r["type"] == "Obligation" for t, r in rows.items())
+    assert not any("benefit of staff" in t for t in rows)
