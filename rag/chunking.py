@@ -8,7 +8,7 @@ from typing import Dict, List, Optional
 _NUMBER_WORDS = ("One|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten|Eleven|Twelve|Thirteen|Fourteen|"
                  "Fifteen|Sixteen|Seventeen|Eighteen|Nineteen|Twenty")
 _NUMBERED_HEADING = re.compile(
-    rf"\s*(Section|Article|Chapter|Part|Clause|Schedule|Exhibit|Annex|Annexure|Appendix|Attachment)\s+"
+    rf"\s*(Section|Sec\.?|Article|Chapter|Part|Paragraph|Clause|Schedule|Exhibit|Annex|Annexure|Appendix|Attachment)\s+"
     rf"(\d+(?:\.\d+)*|[IVXL]+|{_NUMBER_WORDS}|[A-Z])\b"
     r"(?:\s*[.:\-–—]?\s*([A-Z][^.:\n]{1,60}?)\s*(?=[.:]|\n|$))?", re.IGNORECASE)
 # "1) Term", "§ 2 Payment" and "II. FEES": other ways contracts number their headings.
@@ -24,7 +24,7 @@ _SUB_NUMBERED = re.compile(r"\s*(\d+(?:\.\d+)+)\.?\s+(?=[\"“A-Z])(?:([A-Z][^.:
 # "Schedule A", "Exhibit 2", "Annex B": attachments are numbered or lettered, and are not part of the clause above.
 _ATTACHMENTS = (r"(?:Schedule|SCHEDULE|Exhibit|EXHIBIT|Annex|ANNEX|Annexure|ANNEXURE|Appendix|APPENDIX|"
                 r"Attachment|ATTACHMENT)\s+(?:[A-Z]|\d+|[IVXL]+)\b")
-_KEYWORDS = (r"(?:(?:Section|SECTION|Article|ARTICLE|Chapter|CHAPTER|Part|PART|Clause|CLAUSE)\s+(?:\d+|[IVXL]+\b|"
+_KEYWORDS = (r"(?:(?:Section|SECTION|Sec\.?|SEC\.?|Article|ARTICLE|Chapter|CHAPTER|Part|PART|Paragraph|PARAGRAPH|Clause|CLAUSE)\s+(?:\d+|[IVXL]+\b|"
              rf"(?:{_NUMBER_WORDS}|{_NUMBER_WORDS.upper()})\b)|{_ATTACHMENTS})")
 # What follows a heading's number: punctuation, the end of the line or a capitalised title.
 # "Section 4 of the Manual" that wrapped onto a new line is a cross-reference, not a heading.

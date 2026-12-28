@@ -31,6 +31,10 @@
 - CSV exports can't carry spreadsheet formulas from document text.
 
 ### Fixed
+- Contracts whose clauses are headed "Sec. 3." / "SEC. 3" or "Paragraph 4" were not split clause by clause:
+  the whole document became one passage, with no section cited in answers, obligations or comparison. These
+  headings now split and are cited as "Sec. 3. Rent" / "Paragraph 4. Rent", in the app and the web demo. A
+  wrapped cross-reference such as "Sec. 4 of the Code" is still not a heading. Upload affected documents again.
 - Rates written "2 per cent" / "2 per-cent" or in words ("five percent", "five (5) per cent") were not read as
   rates: "The fee is 2 per cent of revenue." dropped out of obligations and version comparison missed changes
   from "2 per cent" to "3 per cent". They are now read, in the app and the web demo; "three percent (3%)" is

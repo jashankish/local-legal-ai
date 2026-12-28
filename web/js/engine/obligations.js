@@ -69,7 +69,7 @@ export function splitSentences(text) {
 }
 
 // "ARTICLE V - LIMITATION OF LIABILITY" sitting in front of its first sub-clause.
-const ARTICLE_LEAD = /^\s*(?:(?:Section|SECTION|Article|ARTICLE|Chapter|CHAPTER|Part|PART)\s+(?:\d+|[IVXL]+)\b[\s.:\-–—]*|\d+\.\s+)(?:[A-Za-z&,'/]+\s+){0,8}?(?=\d+\.\d+)/;
+const ARTICLE_LEAD = /^\s*(?:(?:Section|SECTION|Sec\.?|SEC\.?|Article|ARTICLE|Chapter|CHAPTER|Part|PART|Paragraph|PARAGRAPH)\s+(?:\d+|[IVXL]+)\b[\s.:\-–—]*|\d+\.\s+)(?:[A-Za-z&,'/]+\s+){0,8}?(?=\d+\.\d+)/;
 
 export function withoutHeading(clause, title) {
   const text = clause.replace(ARTICLE_LEAD, "");

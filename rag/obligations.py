@@ -83,7 +83,7 @@ def split_sentences(text: str) -> List[str]:
 
 # "ARTICLE V - LIMITATION OF LIABILITY" sitting in front of its first sub-clause.
 _ARTICLE_LEAD = re.compile(
-    r"^\s*(?:(?:Section|SECTION|Article|ARTICLE|Chapter|CHAPTER|Part|PART)\s+(?:\d+|[IVXL]+)\b[\s.:\-–—]*"
+    r"^\s*(?:(?:Section|SECTION|Sec\.?|SEC\.?|Article|ARTICLE|Chapter|CHAPTER|Part|PART|Paragraph|PARAGRAPH)\s+(?:\d+|[IVXL]+)\b[\s.:\-–—]*"
     r"|\d+\.\s+)(?:[A-Za-z&,'/]+\s+){0,8}?(?=\d+\.\d+)")
 
 

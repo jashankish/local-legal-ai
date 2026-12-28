@@ -175,6 +175,16 @@ for (const [name, { text, headings, sections, obligations }] of Object.entries(a
     canonical(texts));
 }
 
+{
+  const body = "The Tenant shall pay rent of $1,200 within 30 days of the invoice date. ".repeat(2);
+  const text = [1, 2, 3, 4].map((n) => `Sec. ${n}. Rent. ${body}\n`).join("\n");
+  const paragraphs = [1, 2, 3].map((n) => `Paragraph ${n} Rent. ${body}\n`).join("\n");
+  check("Sec. and Paragraph headings split clauses and are cited, like Python",
+    splitIntoClauses(text).length === 4 && splitIntoClauses(paragraphs).length === 3
+    && sectionTitle("Sec. 2. Rent. Tenant pays.") === "Sec. 2. Rent"
+    && sectionTitle("Paragraph 3 Rent. Tenant pays.") === "Paragraph 3. Rent");
+}
+
 check("lettered clauses are cited by letter, like Python",
   sectionTitle("(a) Payment. Client shall pay Provider.") === "(a) Payment"
   && sectionTitle("(c) the Tenant shall pay rent.") === "");
