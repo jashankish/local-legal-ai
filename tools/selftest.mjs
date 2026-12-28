@@ -21,7 +21,7 @@ const { buildIndex, search, composeAnswer } = await import(join(WEB, "js/engine/
 const { extractLegalEntities, suggestFollowUps } = await import(join(WEB, "js/engine/insights.js"));
 const { toIcs } = await import(join(WEB, "js/engine/ics.js"));
 const { compareSections } = await import(join(WEB, "js/engine/compare.js"));
-const { extractObligations, sectionsFromPassages } = await import(join(WEB, "js/engine/obligations.js"));
+const { extractObligations, sectionsFromPassages, splitSentences } = await import(join(WEB, "js/engine/obligations.js"));
 const { splitIntoClauses, sectionTitle, searchablePassages } = await import(join(WEB, "js/api.js"));
 
 const readJson = async (name) => JSON.parse(await readFile(join(WEB, "demo", name), "utf8"));
@@ -78,6 +78,11 @@ console.log("\nObligations match the Python extractor");
     check(`${document.filename}: ${expected[document.id].obligations.length} rows`, !problem, problem);
   }
 }
+
+console.log("\nSentences keep times and abbreviations together");
+check("5:00 p.m. Eastern stays in one sentence",
+  JSON.stringify(splitSentences("Delivery shall occur by 5:00 p.m. Eastern Time on the due date. Prof. Lee shall attend.")) ===
+  JSON.stringify(["Delivery shall occur by 5:00 p.m. Eastern Time on the due date.", "Prof. Lee shall attend."]));
 
 console.log("\nContracts in other house styles read the same as in Python");
 for (const [name, { text, headings, sections, obligations }] of Object.entries(await readJson("clauses.json"))) {

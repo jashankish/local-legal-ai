@@ -31,6 +31,10 @@
 - CSV exports can't carry spreadsheet formulas from document text.
 
 ### Fixed
+- Obligations: a sentence such as "Delivery shall occur by 5:00 p.m. Eastern Time on the due date." was cut
+  after "p.m.", so the obligation lost its deadline text and the rest became a stray fragment. "p.m.", "a.m.",
+  "U.K.", "L.L.C.", "L.P.", "Prof.", "Jr.", "Sr.", "Messrs." and "Ave." no longer end a sentence, in the app and
+  the web demo.
 - Contracts whose clauses are headed "Sec. 3." / "SEC. 3" or "Paragraph 4" were not split clause by clause:
   the whole document became one passage, with no section cited in answers, obligations or comparison. These
   headings now split and are cited as "Sec. 3. Rent" / "Paragraph 4. Rent", in the app and the web demo. A

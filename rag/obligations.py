@@ -65,7 +65,8 @@ _CATEGORIES = [
 ]
 
 _ABBREVIATIONS = ("Inc.", "Corp.", "Co.", "Ltd.", "No.", "Nos.", "U.S.", "e.g.", "i.e.", "Mr.", "Ms.",
-                  "Mrs.", "Dr.", "St.", "v.", "Sec.", "Art.")
+                  "Mrs.", "Dr.", "St.", "v.", "Sec.", "Art.", "p.m.", "a.m.", "U.K.", "L.L.C.", "L.P.",
+                  "Prof.", "Jr.", "Sr.", "Messrs.", "Ave.")
 _SENTENCE_END = re.compile(r'(?<=[.!?])\s+(?=[A-Z("“])|(?<=;)\s+')
 
 

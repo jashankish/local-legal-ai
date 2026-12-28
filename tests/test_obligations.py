@@ -25,6 +25,15 @@ def test_sentences_keep_company_suffixes(client):
         "Meridian Data Partners Inc. Shall pay.", "Acme Co. must too;", "U.S. law applies."]
 
 
+def test_sentences_keep_times_and_more_abbreviations(client):
+    from rag.obligations import split_sentences
+
+    assert split_sentences("Delivery shall occur by 5:00 p.m. Eastern Time on the due date. "
+                           "The Buyer shall pay Acme L.L.C. Promptly. Prof. Lee shall attend.") == [
+        "Delivery shall occur by 5:00 p.m. Eastern Time on the due date.",
+        "The Buyer shall pay Acme L.L.C. Promptly.", "Prof. Lee shall attend."]
+
+
 def test_at_will_is_not_a_duty_and_receiving_is_a_right(client):
     from rag.obligations import extract
 
