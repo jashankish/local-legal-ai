@@ -31,6 +31,10 @@
 - CSV exports can't carry spreadsheet formulas from document text.
 
 ### Fixed
+- Word files: text inside text boxes (a callout, a form field, a payment term set in a side box) was dropped,
+  so questions, obligations and comparison never saw it. Each text box is now read once (not twice, as Word
+  also stores a fallback copy), as its own paragraph straight after the paragraph it is anchored to. Upload
+  affected Word files again.
 - Obligations were filed under the wrong category when the clause heading named another topic: every sentence
   under "Term and Termination" became Termination, so "Each party agrees to keep Confidential Information secret
   for five (5) years after termination" and "Provider shall not subcontract without consent" were listed as

@@ -11,9 +11,10 @@ from typing import Dict, Iterator, List, Optional, Tuple
 
 from docx.oxml.ns import qn
 
-# Text under these is not part of the accepted document, or repeats text found elsewhere.
-_SKIP = {qn("w:del"), qn("w:moveFrom"), qn("w:txbxContent"), qn("w:pPr"), qn("w:rPr"),
-         "{http://schemas.openxmlformats.org/markup-compatibility/2006}Fallback"}
+# Text under these is not part of the accepted document, or repeats text found elsewhere (text boxes are
+# read separately, after their anchor paragraph).
+_FALLBACK = "{http://schemas.openxmlformats.org/markup-compatibility/2006}Fallback"
+_SKIP = {qn("w:del"), qn("w:moveFrom"), qn("w:txbxContent"), qn("w:pPr"), qn("w:rPr"), _FALLBACK}
 _ROMAN = ((1000, "m"), (900, "cm"), (500, "d"), (400, "cd"), (100, "c"), (90, "xc"),
           (50, "l"), (40, "xl"), (10, "x"), (9, "ix"), (5, "v"), (4, "iv"), (1, "i"))
 
@@ -141,10 +142,19 @@ def extract_text(document) -> str:
 
     def paragraph(element) -> str:
         text = _paragraph_text(element)
-        if not text:
-            return ""
-        label = numbering.label(element)
-        return f"{label} {text}" if label else text
+        label = numbering.label(element) if text else ""
+        text = f"{label} {text}" if label else text
+        return "\n\n".join(filter(None, [text, *text_boxes(element)]))
+
+    def text_boxes(element) -> List[str]:
+        # Word writes each text box twice (DrawingML, then a VML fallback): read the first, once, after its
+        # anchor paragraph. A box inside another box is read with its parent.
+        found = []
+        for box in element.iter(qn("w:txbxContent")):
+            if any(a.tag in (qn("w:txbxContent"), _FALLBACK) for a in box.iterancestors()):
+                continue
+            found.extend(filter(None, (block(b) for b in _blocks(box))))
+        return found
 
     def table(element) -> str:
         rows = []
