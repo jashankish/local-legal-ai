@@ -56,10 +56,10 @@ _MODALS = [
 
 # First match wins, so the more specific subjects come first.
 _CATEGORIES = [
-    ("Termination", r"terminat|non-renewal|renews?\b|severance|expir"),
-    ("Liability", r"liab|indemnif|hold harmless|damages"),
     ("Confidentiality", r"confidential|disclos"),
-    ("Restriction", r"solicit|compete|assign|sublet|use the premises"),
+    ("Liability", r"liab|indemnif|hold harmless|damages"),
+    ("Termination", r"terminat|non-renewal|renews?\b|severance|expir"),
+    ("Restriction", r"solicit|compete|assign|sublet|subcontract|use the premises"),
     ("Payment", r"\bpa(?:y|id|yment|yable)|\bfees?\b|\brent\b|salary|retainer|invoic|deposit|billed|interest|bonus|rebate|purchase price|[$€£]"),
     ("Notice", r"\bnotices?\b|notif"),
 ]
@@ -68,6 +68,19 @@ _ABBREVIATIONS = ("Inc.", "Corp.", "Co.", "Ltd.", "No.", "Nos.", "U.S.", "e.g.",
                   "Mrs.", "Dr.", "St.", "v.", "Sec.", "Art.", "p.m.", "a.m.", "U.K.", "L.L.C.", "L.P.",
                   "Prof.", "Jr.", "Sr.", "Messrs.", "Ave.")
 _SENTENCE_END = re.compile(r'(?<=[.!?])\s+(?=[A-Z("“])|(?<=;)\s+')
+
+
+def _category(sentence: str, title: Optional[str]) -> str:
+    """What the sentence itself is about; the clause heading only decides when the sentence says nothing.
+
+    "Keep Confidential Information secret for five years after termination" is Confidentiality, not
+    Termination: _CATEGORIES is in priority order, and the heading "Term and Termination" no longer
+    claims every sentence beneath it."""
+    for text in (sentence, title or ""):
+        for name, pattern in _CATEGORIES:
+            if re.search(pattern, text, re.IGNORECASE):
+                return name
+    return "Other"
 
 
 def split_sentences(text: str) -> List[str]:
@@ -204,8 +217,7 @@ def extract(sections: List[Dict[str, Any]]) -> Dict[str, Any]:
                     title is None and re.search(r"\b(?:entered into|made(?: effective)?) (?:on|as of)\b", sentence)):
                 continue
             party = _party(sentence[:subject_end], parties) if kind else None
-            category = next((name for name, pattern in _CATEGORIES
-                             if re.search(pattern, f"{sentence} {title or ''}", re.IGNORECASE)), "Other")
+            category = _category(sentence, title)
             rows.append({
                 "party": party,
                 "type": kind or "Term",

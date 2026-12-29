@@ -234,3 +234,20 @@ def test_is_to_and_are_to_are_duties_but_not_interpretation_language():
     assert rows["The Sellers are to deliver the Goods within 10 days."]["type"] == "Obligation"
     assert not any("construed" in t and r["type"] == "Obligation" for t, r in rows.items())
     assert not any("benefit of staff" in t for t in rows)
+
+
+def test_category_follows_the_sentence_not_the_clause_heading():
+    from rag.obligations import extract
+    sections = [
+        {"title": "Term and Termination", "text": (
+            "Each party agrees to keep Confidential Information secret for five (5) years after termination. "
+            "Provider shall not subcontract without Client's prior written consent. "
+            "Either party may terminate upon ninety (90) days' written notice. "
+            "Provider shall deliver the reports.")},
+    ]
+    rows = {r["text"][:20]: r["category"] for r in extract(sections)["obligations"]}
+    assert rows["Each party agrees to"] == "Confidentiality"
+    assert rows["Provider shall not s"] == "Restriction"
+    assert rows["Either party may ter"] == "Termination"
+    # nothing in the sentence: the heading decides
+    assert rows["Provider shall deliv"] == "Termination"

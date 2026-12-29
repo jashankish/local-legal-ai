@@ -45,13 +45,23 @@ const MODALS = [
 ];
 
 const CATEGORIES = [
-  ["Termination", /terminat|non-renewal|renews?\b|severance|expir/i],
-  ["Liability", /liab|indemnif|hold harmless|damages/i],
   ["Confidentiality", /confidential|disclos/i],
-  ["Restriction", /solicit|compete|assign|sublet|use the premises/i],
+  ["Liability", /liab|indemnif|hold harmless|damages/i],
+  ["Termination", /terminat|non-renewal|renews?\b|severance|expir/i],
+  ["Restriction", /solicit|compete|assign|sublet|subcontract|use the premises/i],
   ["Payment", /\bpa(?:y|id|yment|yable)|\bfees?\b|\brent\b|salary|retainer|invoic|deposit|billed|interest|bonus|rebate|purchase price|[$€£]/i],
   ["Notice", /\bnotices?\b|notif/i],
 ];
+
+/** What the sentence itself is about; the heading only decides when the sentence says nothing.
+ * CATEGORIES is in priority order. */
+function categoryOf(sentence, title) {
+  for (const text of [sentence, title || ""]) {
+    const hit = CATEGORIES.find(([, pattern]) => pattern.test(text));
+    if (hit) return hit[0];
+  }
+  return "Other";
+}
 
 const ABBREVIATIONS = ["Inc.", "Corp.", "Co.", "Ltd.", "No.", "Nos.", "U.S.", "e.g.", "i.e.", "Mr.", "Ms.",
   "Mrs.", "Dr.", "St.", "v.", "Sec.", "Art.", "p.m.", "a.m.", "U.K.", "L.L.C.", "L.P.",
@@ -169,8 +179,7 @@ export function extractObligations(sections) {
       if (/^(WHEREAS|NOW THEREFORE|IN WITNESS)/.test(sentence) ||
           (!title && /\b(?:entered into|made(?: effective)?) (?:on|as of)\b/.test(sentence))) continue;
       const party = kind ? partyOf(sentence.slice(0, subjectEnd), parties) : null;
-      const category = (CATEGORIES.find(([, pattern]) =>
-        pattern.test(`${sentence} ${title || ""}`)) || ["Other"])[0];
+      const category = categoryOf(sentence, title);
       obligations.push({
         party,
         type: kind || "Term",

@@ -31,6 +31,12 @@
 - CSV exports can't carry spreadsheet formulas from document text.
 
 ### Fixed
+- Obligations were filed under the wrong category when the clause heading named another topic: every sentence
+  under "Term and Termination" became Termination, so "Each party agrees to keep Confidential Information secret
+  for five (5) years after termination" and "Provider shall not subcontract without consent" were listed as
+  Termination. A sentence is now categorised by its own words (Confidentiality, Liability and Termination in
+  that order of priority), and the heading is used only when the sentence names nothing; "subcontract" counts as
+  a Restriction. Same in the web demo. Upload affected documents again to refresh their obligations.
 - Obligations: a sentence such as "Delivery shall occur by 5:00 p.m. Eastern Time on the due date." was cut
   after "p.m.", so the obligation lost its deadline text and the rest became a stray fragment. "p.m.", "a.m.",
   "U.K.", "L.L.C.", "L.P.", "Prof.", "Jr.", "Sr.", "Messrs." and "Ave." no longer end a sentence, in the app and
