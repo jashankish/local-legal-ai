@@ -31,6 +31,9 @@
 - CSV exports can't carry spreadsheet formulas from document text.
 
 ### Fixed
+- Obligations: a prohibition whose own words name no topic ("Licensee shall not, at any time, reverse engineer
+  the Software") took the category of the clause heading, so under "Payment" it was listed as a Payment item.
+  It is now a Restriction, in the app and the web demo. Upload affected documents again to refresh obligations.
 - Word files: text inside text boxes (a callout, a form field, a payment term set in a side box) was dropped,
   so questions, obligations and comparison never saw it. Each text box is now read once (not twice, as Word
   also stores a fallback copy), as its own paragraph straight after the paragraph it is anchored to. Upload

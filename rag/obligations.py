@@ -70,7 +70,7 @@ _ABBREVIATIONS = ("Inc.", "Corp.", "Co.", "Ltd.", "No.", "Nos.", "U.S.", "e.g.",
 _SENTENCE_END = re.compile(r'(?<=[.!?])\s+(?=[A-Z("“])|(?<=;)\s+')
 
 
-def _category(sentence: str, title: Optional[str]) -> str:
+def _category(sentence: str, title: Optional[str], kind: Optional[str] = None) -> str:
     """What the sentence itself is about; the clause heading only decides when the sentence says nothing.
 
     "Keep Confidential Information secret for five years after termination" is Confidentiality, not
@@ -80,6 +80,9 @@ def _category(sentence: str, title: Optional[str]) -> str:
         for name, pattern in _CATEGORIES:
             if re.search(pattern, text, re.IGNORECASE):
                 return name
+        # "Licensee shall not reverse engineer the Software" under a "Payment" heading is a restriction.
+        if text is sentence and kind == "Prohibition":
+            return "Restriction"
     return "Other"
 
 
@@ -217,7 +220,7 @@ def extract(sections: List[Dict[str, Any]]) -> Dict[str, Any]:
                     title is None and re.search(r"\b(?:entered into|made(?: effective)?) (?:on|as of)\b", sentence)):
                 continue
             party = _party(sentence[:subject_end], parties) if kind else None
-            category = _category(sentence, title)
+            category = _category(sentence, title, kind)
             rows.append({
                 "party": party,
                 "type": kind or "Term",

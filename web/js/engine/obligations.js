@@ -55,10 +55,12 @@ const CATEGORIES = [
 
 /** What the sentence itself is about; the heading only decides when the sentence says nothing.
  * CATEGORIES is in priority order. */
-function categoryOf(sentence, title) {
+function categoryOf(sentence, title, kind) {
   for (const text of [sentence, title || ""]) {
     const hit = CATEGORIES.find(([, pattern]) => pattern.test(text));
     if (hit) return hit[0];
+    // "Licensee shall not reverse engineer the Software" under a "Payment" heading is a restriction.
+    if (text === sentence && kind === "Prohibition") return "Restriction";
   }
   return "Other";
 }
@@ -179,7 +181,7 @@ export function extractObligations(sections) {
       if (/^(WHEREAS|NOW THEREFORE|IN WITNESS)/.test(sentence) ||
           (!title && /\b(?:entered into|made(?: effective)?) (?:on|as of)\b/.test(sentence))) continue;
       const party = kind ? partyOf(sentence.slice(0, subjectEnd), parties) : null;
-      const category = categoryOf(sentence, title);
+      const category = categoryOf(sentence, title, kind);
       obligations.push({
         party,
         type: kind || "Term",

@@ -70,7 +70,7 @@
     {
      "party": "Licensee",
      "type": "Prohibition",
-     "category": "Other",
+     "category": "Restriction",
      "text": "Licensee shall not, and shall not permit any third party to: (a) reverse engineer the Software;",
      "amounts": [],
      "rates": [],
@@ -245,7 +245,7 @@
     {
      "party": "Distributor",
      "type": "Prohibition",
-     "category": "Other",
+     "category": "Restriction",
      "text": "The Distributor shall not sell competing goods.",
      "amounts": [],
      "rates": [],

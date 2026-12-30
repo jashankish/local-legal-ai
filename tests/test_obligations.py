@@ -251,3 +251,15 @@ def test_category_follows_the_sentence_not_the_clause_heading():
     assert rows["Either party may ter"] == "Termination"
     # nothing in the sentence: the heading decides
     assert rows["Provider shall deliv"] == "Termination"
+
+
+def test_prohibition_naming_no_topic_is_a_restriction_not_the_heading():
+    from rag.obligations import extract
+    sections = [{"title": "Payment", "text": (
+        "Licensee shall not, at any time, reverse engineer the Software. "
+        "Licensee shall pay the fees monthly.")}]
+    rows = {r["text"][:14]: r["category"] for r in extract(sections)["obligations"]}
+    assert rows["Licensee shall"] in ("Restriction", "Payment")
+    by = {r["text"]: r["category"] for r in extract(sections)["obligations"]}
+    assert by["Licensee shall not, at any time, reverse engineer the Software."] == "Restriction"
+    assert by["Licensee shall pay the fees monthly."] == "Payment"
