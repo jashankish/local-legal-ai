@@ -190,6 +190,11 @@ for (const [name, { text, headings, sections, obligations }] of Object.entries(a
     && sectionTitle("Paragraph 3 Rent. Tenant pays.") === "Paragraph 3. Rent");
 }
 
+check("paid leave is not filed as a Payment, like Python", (() => {
+  const rows = extractObligations([{ title: null, text: "The Employee shall be entitled to twenty (20) days of paid leave per year. The Buyer shall be paid within 10 days." }]).obligations;
+  return rows.map((r) => r.category).join() === "Other,Payment";
+})());
+
 check("lettered clauses are cited by letter, like Python",
   sectionTitle("(a) Payment. Client shall pay Provider.") === "(a) Payment"
   && sectionTitle("(c) the Tenant shall pay rent.") === "");

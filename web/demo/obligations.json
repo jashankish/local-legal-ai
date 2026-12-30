@@ -557,7 +557,7 @@
    {
     "party": "Employee",
     "type": "Right",
-    "category": "Payment",
+    "category": "Other",
     "text": "The Employee may participate in the Company's health, dental and retirement plans and receives twenty (20) days of paid time off per year.",
     "amounts": [],
     "rates": [],

@@ -263,3 +263,11 @@ def test_prohibition_naming_no_topic_is_a_restriction_not_the_heading():
     by = {r["text"]: r["category"] for r in extract(sections)["obligations"]}
     assert by["Licensee shall not, at any time, reverse engineer the Software."] == "Restriction"
     assert by["Licensee shall pay the fees monthly."] == "Payment"
+
+
+def test_paid_leave_is_not_a_payment(client):
+    from rag.obligations import extract
+
+    result = extract([{"title": None, "text": "The Employee shall be entitled to twenty (20) days of paid "
+                                              "leave per year. The Buyer shall be paid within 10 days."}])
+    assert [r["category"] for r in result["obligations"]] == ["Other", "Payment"]

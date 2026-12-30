@@ -31,6 +31,10 @@
 - CSV exports can't carry spreadsheet formulas from document text.
 
 ### Fixed
+- Obligations: "The Employee shall be entitled to twenty (20) days of paid leave per year" was listed as a
+  Payment because it contains "paid". "Paid leave", "paid vacation", "paid time off", "paid holidays" and paid
+  sick, parental, maternity or paternity leave no longer count as payments (the row is filed under Other unless
+  the sentence names another topic). Same in the web demo. Upload affected documents again to refresh obligations.
 - Obligations: a prohibition whose own words name no topic ("Licensee shall not, at any time, reverse engineer
   the Software") took the category of the clause heading, so under "Payment" it was listed as a Payment item.
   It is now a Restriction, in the app and the web demo. Upload affected documents again to refresh obligations.

@@ -60,7 +60,7 @@ _CATEGORIES = [
     ("Liability", r"liab|indemnif|hold harmless|damages"),
     ("Termination", r"terminat|non-renewal|renews?\b|severance|expir"),
     ("Restriction", r"solicit|compete|assign|sublet|subcontract|use the premises"),
-    ("Payment", r"\bpa(?:y|id|yment|yable)|\bfees?\b|\brent\b|salary|retainer|invoic|deposit|billed|interest|bonus|rebate|purchase price|[$€£]"),
+    ("Payment", r"\bpa(?:y|id(?! (?:leave|vacation|time off|holidays?|sick|parental|maternity|paternity))|yment|yable)|\bfees?\b|\brent\b|salary|retainer|invoic|deposit|billed|interest|bonus|rebate|purchase price|[$€£]"),
     ("Notice", r"\bnotices?\b|notif"),
 ]
 

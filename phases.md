@@ -256,6 +256,14 @@ First iteration of the feature-expansion plan — the foundation for matters, re
 - [✅] Decimal and abbreviated amounts ("$1.5 million", "£1.2m"), ordinal dates and "is obliged to" extracted correctly
 - [✅] Web demo splits `1. SERVICES` / `1.1` contracts like the product; `tests/fixtures/services_agreement.txt` holds both to the same output
 
+## Phase 26: Clause and Obligation Reading Across Contract Styles ✅ **COMPLETE** (2026-12-30)
+- [✅] Clause splitting for `1)`, `§ 1`, `II.`, `Article One`, `Clause 1`, `Sec. 3.`, `Paragraph 4`, bold Markdown and unnumbered capitalised or Title Case headings; Schedules, Exhibits and Annexes read as clauses
+- [✅] Figures: continental and spaced amounts, many currencies, rates and periods written in words or hyphenated, dotted and day-first dates
+- [✅] Obligations: "is to" duties, prohibitions and rights without "shall", categories taken from the sentence rather than the clause heading, "paid leave" no longer a payment
+- [✅] Word files: headers, footers, footnotes, endnotes and text boxes are read
+- [✅] Keyword and vector retrieval combined (`rag/hybrid.py`); `rag/enhanced_embedder.py` is no longer used by anything
+- [✅] The web demo carries each of these, held to the Python output by `tools/selftest.mjs`
+
 ## Remaining Work (toward the advertised feature set)
 Tracked honestly here; items move into a numbered phase when completed.
 - None outstanding. See the roadmap below.

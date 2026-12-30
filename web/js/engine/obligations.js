@@ -49,7 +49,7 @@ const CATEGORIES = [
   ["Liability", /liab|indemnif|hold harmless|damages/i],
   ["Termination", /terminat|non-renewal|renews?\b|severance|expir/i],
   ["Restriction", /solicit|compete|assign|sublet|subcontract|use the premises/i],
-  ["Payment", /\bpa(?:y|id|yment|yable)|\bfees?\b|\brent\b|salary|retainer|invoic|deposit|billed|interest|bonus|rebate|purchase price|[$€£]/i],
+  ["Payment", /\bpa(?:y|id(?! (?:leave|vacation|time off|holidays?|sick|parental|maternity|paternity))|yment|yable)|\bfees?\b|\brent\b|salary|retainer|invoic|deposit|billed|interest|bonus|rebate|purchase price|[$€£]/i],
   ["Notice", /\bnotices?\b|notif/i],
 ];
 
