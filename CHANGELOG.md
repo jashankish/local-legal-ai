@@ -31,6 +31,9 @@
 - CSV exports can't carry spreadsheet formulas from document text.
 
 ### Fixed
+- Obligations: duties worded "The Consultant needs to submit reports", "The Tenant has to vacate" or "have to" were
+  ignored unless they carried a figure or date, and even then typed as plain terms. They now count as obligations
+  ("does not have to" does not), in the app and the web demo. Upload affected documents again to refresh obligations.
 - Obligations: "The Employee shall be entitled to twenty (20) days of paid leave per year" was listed as a
   Payment because it contains "paid". "Paid leave", "paid vacation", "paid time off", "paid holidays" and paid
   sick, parental, maternity or paternity leave no longer count as payments (the row is filed under Other unless

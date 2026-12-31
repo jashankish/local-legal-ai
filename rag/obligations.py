@@ -49,6 +49,7 @@ _MODALS = [
     ("Right", r"\b(?:shall|will) (?:receive|be entitled)\b"),  # something owed to them, not by them
     ("Obligation", r"\b(?:shall|must|(?<!at )(?<!at-)will|agrees to|covenants to|undertakes to)\b"
                    r"|\b(?:is|are) (?:required to|responsible for|obligated to|obliged to|due)\b"
+                   r"|(?<!not )(?<!n't )\b(?:has|have|needs?) to\b"
                    r"|\b(?:is|are) to (?!the\b|be (?:deemed|construed|read|interpreted|governed)\b)"),
     ("Right", r"\bmay\b|\b(?:is|are) (?:entitled to|eligible for|permitted to|allowed to)\b"
               r"|\b(?:has|have) the right to\b"),

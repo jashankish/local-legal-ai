@@ -84,6 +84,14 @@ check("5:00 p.m. Eastern stays in one sentence",
   JSON.stringify(splitSentences("Delivery shall occur by 5:00 p.m. Eastern Time on the due date. Prof. Lee shall attend.")) ===
   JSON.stringify(["Delivery shall occur by 5:00 p.m. Eastern Time on the due date.", "Prof. Lee shall attend."]));
 
+console.log("\n\"has to\" / \"needs to\" duties are obligations, negated ones are not");
+{
+  const kinds = (text) => extractObligations([{ title: "Terms", text }]).obligations.map((r) => `${r.party}:${r.type}`).join();
+  check("The Consultant needs to submit reports", kinds("The Consultant needs to submit reports every quarter.") === "Consultant:Obligation");
+  check("The Tenant has to vacate", kinds("The Tenant has to vacate the premises on termination.") === "Tenant:Obligation");
+  check("does not have to is no duty", kinds("The Tenant does not have to repaint the walls.") === "");
+}
+
 console.log("\nContracts in other house styles read the same as in Python");
 for (const [name, { text, headings, sections, obligations }] of Object.entries(await readJson("clauses.json"))) {
   const words = (value) => value.split(/\s+/).filter(Boolean).join(" ");

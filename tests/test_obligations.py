@@ -271,3 +271,17 @@ def test_paid_leave_is_not_a_payment(client):
     result = extract([{"title": None, "text": "The Employee shall be entitled to twenty (20) days of paid "
                                               "leave per year. The Buyer shall be paid within 10 days."}])
     assert [r["category"] for r in result["obligations"]] == ["Other", "Payment"]
+
+
+def test_has_to_and_needs_to_are_duties_but_not_when_negated():
+    from rag.obligations import extract
+    cases = {
+        "The Consultant needs to submit reports every quarter.": ("Consultant", "Obligation"),
+        "The Tenant has to vacate the premises on termination.": ("Tenant", "Obligation"),
+        "The Seller has to sign the closing certificate.": ("Seller", "Obligation"),
+    }
+    for text, (party, kind) in cases.items():
+        rows = extract([{"title": "Terms", "text": text}])["obligations"]
+        assert [(r["party"], r["type"]) for r in rows] == [(party, kind)], text
+    for text in ("The Tenant does not have to repaint the walls.", "Nobody doesn't need to attend."):
+        assert not extract([{"title": "Terms", "text": text}])["obligations"], text
