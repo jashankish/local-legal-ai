@@ -285,3 +285,14 @@ def test_has_to_and_needs_to_are_duties_but_not_when_negated():
         assert [(r["party"], r["type"]) for r in rows] == [(party, kind)], text
     for text in ("The Tenant does not have to repaint the walls.", "Nobody doesn't need to attend."):
         assert not extract([{"title": "Terms", "text": text}])["obligations"], text
+
+
+def test_day_of_month_dates_are_key_dates():
+    from rag.obligations import extract
+
+    sections = [{"title": "Dates", "text": (
+        "Tenant shall vacate on or before the 1st day of March, 2027. "
+        "Buyer shall pay on the 15th day of June 2027.")}]
+    result = extract(sections)
+    assert [d["date"] for d in result["key_dates"]] == ["2027-03-01", "2027-06-15"]
+    assert result["obligations"][0]["dates"] == ["1st day of March, 2027"]

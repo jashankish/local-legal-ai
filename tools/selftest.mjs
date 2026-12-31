@@ -122,6 +122,14 @@ for (const [name, { text, headings, sections, obligations }] of Object.entries(a
 }
 
 {
+  const dated = extractObligations([{ title: "Dates",
+    text: "Tenant shall vacate on or before the 1st day of March, 2027. Buyer shall pay on the 15th day of June 2027." }]);
+  check("\"1st day of March, 2027\" is a key date, like Python",
+    canonical(dated.key_dates.map((d) => d.date)) === canonical(["2027-03-01", "2027-06-15"]),
+    canonical(dated.key_dates.map((d) => d.date)));
+}
+
+{
   const dated = extractObligations([{ title: "Term",
     text: "The lease commences 01.02.2027 and ends 31.01.2029. Version 4.2.1 of the manual applies." }]);
   check("dotted dates are day first, like Python",

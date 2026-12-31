@@ -42,8 +42,8 @@ PERCENT = re.compile(
 _MONTH = (r"(?:January|February|March|April|May|June|July|August|September|October|November|December"
           r"|(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.?)")
 DATE = re.compile(
-    # "March 3, 2027", "March 3 2027", "March 3rd, 2027", "3 March 2027", "3rd of March, 2027"
-    rf"\b{_MONTH}\s\d{{1,2}}(?:st|nd|rd|th)?,?\s\d{{4}}\b|\b\d{{1,2}}(?:st|nd|rd|th)?\s(?:of\s)?{_MONTH},?\s\d{{4}}\b"
+    # "March 3, 2027", "March 3 2027", "March 3rd, 2027", "3 March 2027", "3rd of March, 2027", "the 1st day of March, 2027"
+    rf"\b{_MONTH}\s\d{{1,2}}(?:st|nd|rd|th)?,?\s\d{{4}}\b|\b\d{{1,2}}(?:st|nd|rd|th)?\s(?:(?:day\s)?of\s)?{_MONTH},?\s\d{{4}}\b"
     r"|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}/\d{1,2}/\d{4}\b"
     r"|(?<![\d.])\d{1,2}\.\d{1,2}\.(?:19|20)\d{2}(?![\d.]\d)"  # 31.12.2027: dots mean day first
 )

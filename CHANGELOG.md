@@ -31,6 +31,9 @@
 - CSV exports can't carry spreadsheet formulas from document text.
 
 ### Fixed
+- Dates written "on or before the 1st day of March, 2027" (or "15th day of June 2027") were not read: the
+  duty had no deadline and the date never reached key dates, the calendar export or version comparison. They
+  are now read, in the app and the web demo. Upload affected documents again to refresh obligations.
 - Obligations: duties worded "The Consultant needs to submit reports", "The Tenant has to vacate" or "have to" were
   ignored unless they carried a figure or date, and even then typed as plain terms. They now count as obligations
   ("does not have to" does not), in the app and the web demo. Upload affected documents again to refresh obligations.

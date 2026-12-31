@@ -131,7 +131,7 @@ _MONTH_NAMES = {name[:3].lower(): name for name in (
 def _iso_date(value: str) -> Optional[str]:
     # "March 3rd, 2027" and "3rd of March, 2027" read as "March 3, 2027" and "3 March 2027".
     value = re.sub(r"(?<=\d)(?:st|nd|rd|th)\b", "", value)
-    value = re.sub(r"\bof\s+", "", value).replace(",", "", 1) if re.match(r"\d", value) else value
+    value = re.sub(r"\b(?:day\s+)?of\s+", "", value).replace(",", "", 1) if re.match(r"\d", value) else value
     # "Dec. 31 2027" and "31 Sept 2027": spell the month out, as the layouts below expect.
     named = re.fullmatch(r"([A-Za-z]{3,9})\.? (\d{1,2}),? (\d{4})|(\d{1,2}) ([A-Za-z]{3,9})\.?,? (\d{4})", value)
     if named:

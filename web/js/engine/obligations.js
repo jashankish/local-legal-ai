@@ -108,7 +108,7 @@ function monthNumber(word) {
 function isoDate(raw) {
   // "March 3rd, 2027" and "3rd of March, 2027" read as "March 3, 2027" and "3 March 2027".
   let value = raw.replace(/(?<=\d)(?:st|nd|rd|th)\b/g, "");
-  if (/^\d/.test(value)) value = value.replace(/\bof\s+/, "").replace(",", "");
+  if (/^\d/.test(value)) value = value.replace(/\b(?:day\s+)?of\s+/, "").replace(",", "");
   // "Dec. 31 2027" and "31 Sept 2027": the same readings with the month abbreviated and commas optional.
   value = value.replace(/^([A-Za-z]{3,9})\.? (\d{1,2}),? (\d{4})$/, "$1 $2, $3")
     .replace(/^(\d{1,2}) ([A-Za-z]{3,9})\.?,? (\d{4})$/, "$1 $2 $3");
