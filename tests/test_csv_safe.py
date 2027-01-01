@@ -19,3 +19,17 @@ def test_the_audit_export_is_neutralised(tmp_path):
     log.record("document.upload", username="=1+1", resource="@cmd")
     row = next(csv.DictReader(io.StringIO(log.export_csv())))
     assert (row["username"], row["resource"]) == ("'=1+1", "'@cmd")
+
+
+def test_tables_shown_in_the_app_are_neutralised_for_streamlits_own_download():
+    import pandas as pd
+    shown = csv_safe.table(pd.DataFrame({"Clause": ["=HYPERLINK(\"http://evil.example\")", "Fees are due"],
+                                         "Passages": [3, -4]}))
+    assert list(shown["Clause"]) == ["'=HYPERLINK(\"http://evil.example\")", "Fees are due"]
+    assert list(shown["Passages"]) == [3, -4]
+
+
+def test_every_table_in_the_app_goes_through_the_safe_wrapper():
+    from pathlib import Path
+    source = Path(__file__).resolve().parents[1].joinpath("frontend", "streamlit_app.py").read_text()
+    assert source.count("st.dataframe(") == 1  # only inside show_table

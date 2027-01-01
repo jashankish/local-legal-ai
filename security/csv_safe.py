@@ -18,3 +18,11 @@ def cell(value: Any) -> Any:
         return value
     except ValueError:
         return "'" + value
+
+
+def table(frame):
+    """A copy of a pandas table with every cell neutralised.
+
+    Streamlit's table has a built-in download button that writes exactly what is shown, so
+    text from documents must be made safe before it is displayed, not only in our own exports."""
+    return frame.apply(lambda column: column.map(cell))

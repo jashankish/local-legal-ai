@@ -29,6 +29,11 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from security import csv_safe
 
+
+def show_table(frame, **options):
+    """st.dataframe, minus spreadsheet formulas: the table's own download icon saves what is shown."""
+    st.dataframe(csv_safe.table(frame), **options)
+
 # Configure Streamlit page
 st.set_page_config(
     page_title="Local Legal AI",
@@ -385,7 +390,7 @@ def show_dashboard():
         show_getting_started(model_state == "healthy", user_info.get("role") == "admin")
     else:
         st.markdown("### 🗂️ Recently added")
-        st.dataframe(pd.DataFrame([{
+        show_table(pd.DataFrame([{
             "Document": d.get("filename"),
             "Category": pretty_label(d.get("category")),
             "Type": pretty_label(d.get("document_type")),
@@ -1383,7 +1388,7 @@ def show_audit_log():
             "IP": e.get("ip_address") or "",
             "Details": json.dumps(e["details"]) if e.get("details") else "",
         } for e in events]
-        st.dataframe(pd.DataFrame(rows), width="stretch", hide_index=True)
+        show_table(pd.DataFrame(rows), width="stretch", hide_index=True)
 
         export = requests.get(f"{BACKEND_URL}/audit/export", headers=headers,
                               params={k: v for k, v in params.items() if k != "limit"}, timeout=30)
@@ -1528,7 +1533,7 @@ def show_feedback_analytics():
     col3.metric("Rated helpful", f"{data['helpful'] / rated:.0%}" if rated else "—")
     if data["needs_review"]:
         st.markdown("#### Answers to review")
-        st.dataframe(pd.DataFrame([{
+        show_table(pd.DataFrame([{
             "When (UTC)": r["rated_at"].replace("T", " ")[:16], "User": r["username"],
             "Question": r["question"], "What was wrong": r["note"] or "",
         } for r in data["needs_review"]]), width="stretch", hide_index=True)
@@ -1633,7 +1638,7 @@ def show_matters():
     col4.metric("Not in a matter", sum(1 for d in library if not d.get("matter_id")))
 
     if matters:
-        st.dataframe(pd.DataFrame([{
+        show_table(pd.DataFrame([{
             "Reference": m["reference"], "Matter": m["name"], "Client": m.get("client") or "",
             "Status": pretty_label(m["status"]), "Documents": m["document_count"],
             "Opened": m.get("opened_date") or "",
@@ -1703,7 +1708,7 @@ def show_matter_workspace(matters: List[Dict], library: List[Dict], is_admin: bo
             "Type": pretty_label(d.get("document_type")), "Passages": d.get("chunk_count"),
             "Uploaded by": d.get("uploaded_by"), "Uploaded": str(d.get("upload_date", ""))[:10],
         } for d in documents])
-        st.dataframe(table, width="stretch", hide_index=True)
+        show_table(table, width="stretch", hide_index=True)
         st.download_button("📥 Export matter report (CSV)", csv_of(table),
                            f"matter_{matter['reference']}_{datetime.now().strftime('%Y%m%d')}.csv",
                            "text/csv", key="export_matter")
@@ -1737,7 +1742,7 @@ def show_matter_workspace(matters: List[Dict], library: List[Dict], is_admin: bo
 
     st.markdown("#### 💬 " + ("Recent questions" if is_admin else "Your recent questions"))
     if workspace["recent_questions"]:
-        st.dataframe(pd.DataFrame([{
+        show_table(pd.DataFrame([{
             "Asked": str(q["timestamp"])[:16].replace("T", " "), "By": q["username"],
             "Question": q["question"],
         } for q in workspace["recent_questions"]]), width="stretch", hide_index=True)
@@ -1822,7 +1827,7 @@ def show_obligations():
     } for r in shown])
     st.caption(f"{len(shown)} of {len(rows)} rows. Click a column to sort; hover a cell to read it in full.")
     if shown:
-        st.dataframe(table, width="stretch", hide_index=True, height=min(640, 38 + 35 * len(shown)),
+        show_table(table, width="stretch", hide_index=True, height=min(640, 38 + 35 * len(shown)),
                      column_config={"Party": st.column_config.TextColumn(width="medium"),
                                     "What the clause says": st.column_config.TextColumn(width="large")})
         st.download_button("📥 Export (CSV)", csv_of(table),
@@ -1831,7 +1836,7 @@ def show_obligations():
 
     if dates:
         st.markdown("### 📅 Key dates")
-        st.dataframe(pd.DataFrame([{
+        show_table(pd.DataFrame([{
             "Date": d["date"], "What it says": d["text"], "Section": d["section"] or "",
             "Document": d["filename"],
         } for d in dates]), width="stretch", hide_index=True,
@@ -2133,7 +2138,7 @@ def show_integrations():
             col4.metric("Last check", str(inbox.get("last_scan") or "—")[11:19] or "—")
             recent = inbox.get("recent", [])
             if recent:
-                st.dataframe(pd.DataFrame([{
+                show_table(pd.DataFrame([{
                     "Time": r["timestamp"].replace("T", " "),
                     "File": r["file"],
                     "Category": pretty_label(r.get("category")),
@@ -2182,7 +2187,7 @@ def show_integrations():
             st.markdown("**Events sent:** " + "  ".join(f"`{e}`" for e in events))
         deliveries = notifications.get("recent_deliveries", [])
         if deliveries:
-            st.dataframe(pd.DataFrame([{
+            show_table(pd.DataFrame([{
                 "Time (UTC)": d["timestamp"].replace("T", " ")[:19],
                 "Event": d["event"],
                 "Target": d["target"],
@@ -2216,7 +2221,7 @@ def show_user_admin():
     def fmt_time(value):
         return str(value)[:16].replace("T", " ") if value else "Never"
 
-    st.dataframe(pd.DataFrame([{
+    show_table(pd.DataFrame([{
         "Username": u["username"],
         "Email": u.get("email") or "",
         "Role": pretty_label(u.get("role")),

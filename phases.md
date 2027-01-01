@@ -252,7 +252,7 @@ First iteration of the feature-expansion plan — the foundation for matters, re
 
 ## Phase 25: Extraction Accuracy and Web Demo Parity ✅ **COMPLETE** (2026-12-19)
 - [✅] Matters, obligations and key dates, version comparison, answer feedback, backup/restore, persistent sign-in lockouts and keyword+vector retrieval are all shipped (roadmap items 1, 2, 3 and 5 below are done)
-- [✅] Word headers, footers and footnotes are read; PDF running headers are kept out of clauses; CSV exports are formula-safe
+- [✅] Word headers, footers and footnotes are read; PDF running headers are kept out of clauses; CSV exports and the app tables' built-in download are formula-safe
 - [✅] Decimal and abbreviated amounts ("$1.5 million", "£1.2m"), ordinal dates and "is obliged to" extracted correctly
 - [✅] Web demo splits `1. SERVICES` / `1.1` contracts like the product; `tests/fixtures/services_agreement.txt` holds both to the same output
 

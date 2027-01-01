@@ -28,7 +28,9 @@
 ### Security
 - Document and model text can no longer make the app load outside addresses
   (images or links written in Markdown).
-- CSV exports can't carry spreadsheet formulas from document text.
+- CSV exports can't carry spreadsheet formulas from document text. The same now holds for the download
+  icon on the app's tables (obligations, key dates, documents, matters, audit), which saved whatever was shown:
+  cells that start with `=`, `+`, `-` or `@` are shown, and saved, with a leading apostrophe.
 
 ### Fixed
 - Contracts whose clauses are headed "(1) DEFINITIONS", "(2) PAYMENT" were split into passages but the headings
