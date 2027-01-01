@@ -12,7 +12,7 @@ _NUMBERED_HEADING = re.compile(
     rf"(\d+(?:\.\d+)*|[IVXL]+|{_NUMBER_WORDS}|[A-Z])\b"
     r"(?:\s*[.:\-–—]?\s*([A-Z][^.:\n]{1,60}?)\s*(?=[.:]|\n|$))?", re.IGNORECASE)
 # "1) Term", "§ 2 Payment" and "II. FEES": other ways contracts number their headings.
-_PAREN_NUMBERED = re.compile(r"\s*(\d+)\)\s+([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$)")
+_PAREN_NUMBERED = re.compile(r"\s*(\(?\d+\))\s+([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$)")
 # "(a) Payment." - lettered clauses with a short title.
 _LETTERED = re.compile(r"\s*(\([a-z]\))\s+([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$)")
 _SIGN_NUMBERED = re.compile(r"\s*§+\s*(\d+(?:\.\d+)*)\.?(?:\s+([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$))?")
@@ -105,7 +105,12 @@ def section_heading(section: str) -> Optional[str]:
     match = _PLAIN_NUMBERED.match(section)
     if match and _is_title(match.group(2)):
         return f"{match.group(1)}. {match.group(2)}"
-    match = _PAREN_NUMBERED.match(section) or _ROMAN_NUMBERED.match(section)
+    match = _PAREN_NUMBERED.match(section)
+    if match and _is_title(match.group(2)):
+        number = match.group(1)
+        # "1) Term" is cited "1. Term"; "(1) Term" keeps its brackets.
+        return f"{number[:-1]}. {match.group(2)}" if not number.startswith("(") else f"{number} {match.group(2)}"
+    match = _ROMAN_NUMBERED.match(section)
     if match and _is_title(match.group(2)):
         return f"{match.group(1)}. {match.group(2)}"
     match = _LETTERED.match(section)

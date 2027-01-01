@@ -265,6 +265,11 @@ console.log("\nClause splitting reproduces the indexed passages");
   check('contracts headed "Clause 1" split clause by clause', clauseWord.length === 4,
     `got ${clauseWord.length}`);
 
+  const bracketed = splitIntoClauses(
+    "SERVICES AGREEMENT\n\n(1) DEFINITIONS\nTerms here apply.\n\n(2) PAYMENT\nThe Client shall pay $500.\n\n(3) TERM\nOne year.");
+  check("(1) DEFINITIONS headings are cited with their titles",
+    bracketed.length === 4 && sectionTitle(bracketed[2]) === "(2) PAYMENT", JSON.stringify(bracketed.map(sectionTitle)));
+
   const scheduled = splitIntoClauses(
     "SERVICES AGREEMENT\n\nSection 1. Fees\nThe Customer shall pay $500.\n\n" +
     "Section 2. Liability\nLiability shall not exceed $1,000.\n\n" +

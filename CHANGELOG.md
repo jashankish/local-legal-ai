@@ -31,6 +31,9 @@
 - CSV exports can't carry spreadsheet formulas from document text.
 
 ### Fixed
+- Contracts whose clauses are headed "(1) DEFINITIONS", "(2) PAYMENT" were split into passages but the headings
+  were lost, so answers could not cite the clause by name. They are now cited as "(2) PAYMENT", in the
+  app and the web demo. Upload affected documents again to refresh citations.
 - Dates written "on or before the 1st day of March, 2027" (or "15th day of June 2027") were not read: the
   duty had no deadline and the date never reached key dates, the calendar export or version comparison. They
   are now read, in the app and the web demo. Upload affected documents again to refresh obligations.

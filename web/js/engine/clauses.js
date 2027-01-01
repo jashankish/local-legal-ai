@@ -22,7 +22,7 @@ const SUB_NUMBERED = /^\s*(\d+(?:\.\d+)+)\.?\s+(?=["“A-Z])(?:([A-Z][^.:;\n]{1,
 const NUMBERED = new RegExp(String.raw`^\s*(Section|Sec\.?|Article|Chapter|Part|Paragraph|Clause|Schedule|Exhibit|Annex|Annexure|Appendix|Attachment)\s+(\d+(?:\.\d+)*|[IVXL]+|${NUMBER_WORDS}|[A-Z])\b(?:\s*[.:\-–—]?\s*([A-Z][^.:\n]{1,60}?)\s*(?=[.:]|\n|$))?`, "i");
 const PLAIN_NUMBERED = /^\s*(\d+(?:\.\d+)*)\.\s+([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$)/;
 // "1) Term", "§ 2 Payment" and "II. FEES": other ways contracts number their headings.
-const PAREN_NUMBERED = /^\s*(\d+)\)\s+([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$)/;
+const PAREN_NUMBERED = /^\s*(\(?\d+\))\s+([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$)/;
 // "(a) Payment." - lettered clauses with a short title.
 const LETTERED = /^\s*(\([a-z]\))\s+([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$)/;
 const SIGN_NUMBERED = /^\s*§+\s*(\d+(?:\.\d+)*)\.?(?:\s+([A-Z][^.:;\n]{1,60}?)\s*(?=[.:]|\n|$))?/;
@@ -72,7 +72,12 @@ export function sectionTitle(text) {
   }
   match = PLAIN_NUMBERED.exec(section);
   if (match && isTitle(match[2])) return `${match[1]}. ${match[2]}`;
-  match = PAREN_NUMBERED.exec(section) || ROMAN_NUMBERED.exec(section);
+  match = PAREN_NUMBERED.exec(section);
+  if (match && isTitle(match[2])) {
+    // "1) Term" is cited "1. Term"; "(1) Term" keeps its brackets.
+    return match[1].startsWith("(") ? `${match[1]} ${match[2]}` : `${match[1].slice(0, -1)}. ${match[2]}`;
+  }
+  match = ROMAN_NUMBERED.exec(section);
   if (match && isTitle(match[2])) return `${match[1]}. ${match[2]}`;
   match = LETTERED.exec(section);
   if (match && isTitle(match[2])) return `${match[1]} ${match[2]}`;

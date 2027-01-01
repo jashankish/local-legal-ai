@@ -79,6 +79,7 @@ def test_more_ways_of_numbering_clauses():
     body = "Text of the clause that follows its heading."
     styles = {
         "paren": ("1) Definitions", "2) Term", "3) Payment", ["1. Definitions", "2. Term", "3. Payment"]),
+        "bracketed": ("(1) DEFINITIONS", "(2) TERM", "(3) PAYMENT", ["(1) DEFINITIONS", "(2) TERM", "(3) PAYMENT"]),
         "sign": ("§ 1 Definitions", "§ 2 Term", "§ 3 Payment", ["§ 1 Definitions", "§ 2 Term", "§ 3 Payment"]),
         "roman": ("I. DEFINITIONS", "II. TERM", "III. PAYMENT", ["I. DEFINITIONS", "II. TERM", "III. PAYMENT"]),
         "markdown": ("## 1. Definitions", "## 2. Term", "## 3. Payment", ["1. Definitions", "2. Term", "3. Payment"]),
