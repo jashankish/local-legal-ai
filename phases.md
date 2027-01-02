@@ -261,7 +261,7 @@ First iteration of the feature-expansion plan — the foundation for matters, re
 - [✅] Figures: continental and spaced amounts, many currencies, rates and periods written in words or hyphenated, dotted and day-first dates
 - [✅] Obligations: "is to" duties, prohibitions and rights without "shall", categories taken from the sentence rather than the clause heading, "paid leave" no longer a payment
 - [✅] Word files: headers, footers, footnotes, endnotes and text boxes are read
-- [✅] Keyword and vector retrieval combined (`rag/hybrid.py`); `rag/enhanced_embedder.py` is no longer used by anything
+- [✅] Keyword and vector retrieval combined (`rag/hybrid.py`); `rag/enhanced_embedder.py` was used by nothing and has been deleted (2027-01-02)
 - [✅] The web demo carries each of these, held to the Python output by `tools/selftest.mjs`
 
 ## Remaining Work (toward the advertised feature set)
@@ -270,7 +270,7 @@ Tracked honestly here; items move into a numbered phase when completed.
 
 ## Roadmap (next steps)
 Items 1, 2, 3 and 5 are done (see Phase 25); 4 and 6 remain.
-1. **Matter-level access control (ethical walls)** — tag documents with a client matter and restrict each user's search, answers and library to their matters.
+1. **Client matters** — tag documents with a client matter and scope search, answers and the library to one matter. Shipped as *organisation, not restriction*: this is a single firm where everyone may see everything. Per-user access enforcement (true ethical walls) was deliberately left out of scope and is **not** implemented — it would need per-matter permissions layered on top of what exists.
 2. **Persistent sign-in throttling** — keep lockout state in SQLite so a restart doesn't reset it.
 3. **Backup and restore** — one command to snapshot `data/` (users, vector store, audit and analytics databases) consistently, plus a restore guide.
 4. **Larger local models** — document tested settings for 7–8B models (Ollama/vLLM) and compare answer quality on the samples.
@@ -345,49 +345,32 @@ Items 1, 2, 3 and 5 are done (see Phase 25); 4 and 6 remain.
 - **Import & Compatibility:** 4/4 tests passing
 - **End-to-End Workflow:** Fully functional
 
-## 🎉 **PROJECT COMPLETION SUMMARY**
+### 🎉 Completion summary as written at Phase 8 (2025-05-31, historical)
 
-This Local Legal AI system is now a **complete, production-ready solution** featuring:
+How the project described itself at Phase 8. The feature list is part of that
+snapshot, not a current capability statement — see the phases above for what has
+shipped since.
 
-- **Modern AI Stack:** FastAPI + Streamlit + ChromaDB + RAG
-- **Document Processing:** Multi-format support with intelligent extraction
-- **User Experience:** Intuitive web interface with seamless navigation
-- **Operational Excellence:** Automated deployment and comprehensive testing
-- **Security:** JWT authentication with admin-controlled user management
-- **Robustness:** All known issues resolved, comprehensive fallback mechanisms
-- **Resilience:** Graceful handling of dependency issues and version conflicts
+> Modern AI stack (FastAPI + Streamlit + ChromaDB + RAG); multi-format document
+> processing; JWT authentication with admin-controlled user management; automated
+> deployment and testing; fallback mechanisms for dependency and version issues.
 
-**The system is fully operational and ready for real-world legal document processing tasks.**
+This section used to close the file with a "Quick Start Guide" presented as current.
+Most of it still holds — `./start_system.sh` and `./stop_system.sh` are still how you
+run a real install, http://localhost:8501 (UI), http://localhost:8000 (API) and
+`/docs` are still the access points, and a fresh install still bootstraps as
+`admin` / `admin123` with a forced password change at first sign-in, as
+[`README.md`](README.md) documents. What was stale were its test commands:
+`test_full_system.py`, `test_simple_setup.py` and `test_frontend_navigation.py` are
+unmaintained Phase 1–4 scripts that now live in [`legacy/`](legacy/) and are not run
+by anything. They were removed from this section on 2027-01-02.
 
-### 🚀 Quick Start Guide
-```bash
-# Start the complete system
-./start_system.sh
+Where to look instead:
 
-# Stop the system  
-./stop_system.sh
-
-# Run comprehensive tests
-python3 test_full_system.py
-
-# Run simple setup tests
-python3 test_simple_setup.py
-
-# Run navigation tests
-python3 test_frontend_navigation.py
-```
-
-### 🌐 Access Points
-- **Frontend UI:** http://localhost:8501
-- **Backend API:** http://localhost:8000  
-- **API Documentation:** http://localhost:8000/docs
-
-### 🔐 Default Credentials
-- **Username:** admin
-- **Password:** admin123
-
----
-
-**Final Status: ✅ ALL PHASES COMPLETE - SYSTEM FULLY OPERATIONAL**  
-**Achievement: 🏆 100% CORE FUNCTIONALITY - DEPLOYMENT SUCCESSFUL**  
-**Last Updated: 2025-05-31 23:59:00**
+| What | Where |
+| --- | --- |
+| Quick Start, for a real install | [`README.md`](README.md) |
+| Testing environment (`scripts/demo.py`, `DEMO_MODE`, `admin` / `admin`) | [`docs/DEMO.md`](docs/DEMO.md) |
+| The test suite and the whole pipeline | `scripts/ci.sh` (`--quick` is the pre-push run) |
+| Architecture | [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) |
+| Release notes and upgrade steps | [`CHANGELOG.md`](CHANGELOG.md) |
